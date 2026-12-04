@@ -35,7 +35,7 @@ build-backend = "scikit_build_core.build"
 
 [tool.scikit-build]
 wheel.packages = ["wise_dynamics"]
-cmake.version = "==4.4.5"
+cmake.version = "==4.5.1"
 ninja.version = "==1.13.2"
 # Kept unstripped, so memray names the integrator's frames when a test holds it to no allocation.
 install.strip = false
