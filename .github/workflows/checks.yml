@@ -35,7 +35,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - run: uv sync --locked --all-extras
       - uses: WisewareOrg/wise-ci/check-python@75555e9bdb3d8f3c5986f0a0ae2653968ef6f548
@@ -50,7 +50,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.13"
+          version: "0.13.14"
 
       - run: uv sync --locked --all-extras
       - run: uv pip install --no-deps "wise-dynamics @ git+file://${GITHUB_WORKSPACE}@${GITHUB_SHA}"
