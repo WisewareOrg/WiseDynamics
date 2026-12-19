@@ -335,7 +335,7 @@ wheels = [
 [[package]]
 name = "check-python"
 version = "0"
-source = { git = "https://github.com/WisewareOrg/wise-ci?subdirectory=check-python&rev=67dd04260efdf66ec1104782a8975454fc8bc365#67dd04260efdf66ec1104782a8975454fc8bc365" }
+source = { git = "https://github.com/WisewareOrg/wise-ci?subdirectory=check-python&rev=dcf084998923dcd54738c21e0129b8dc5fd0e4b8#dcf084998923dcd54738c21e0129b8dc5fd0e4b8" }
 dependencies = [
     { name = "interrogate" },
     { name = "pydoclint" },
@@ -2334,7 +2334,7 @@ provides-extras = ["notebook"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "check-python", git = "https://github.com/WisewareOrg/wise-ci?subdirectory=check-python&rev=67dd04260efdf66ec1104782a8975454fc8bc365" },
+    { name = "check-python", git = "https://github.com/WisewareOrg/wise-ci?subdirectory=check-python&rev=dcf084998923dcd54738c21e0129b8dc5fd0e4b8" },
     { name = "ipykernel", specifier = ">=7.4.0" },
     { name = "memray", specifier = ">=1.20.0" },
     { name = "nbclient", specifier = ">=0.11.0" },
