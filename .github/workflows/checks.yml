@@ -1,6 +1,6 @@
 name: checks
 
-# The jobs are described in CONTRIBUTING.md's "CI checks" section.
+# The jobs are described in the README's "Recipes and CI" section.
 on:
   push:
     branches: [main]
