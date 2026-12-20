@@ -58,4 +58,19 @@ WiseDynamics depends on no flight software; flight software depends on WiseDynam
 - `justfile` — the `session` recipe.
 - `docs/decisions/` — this repository's ADRs.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers how a change is made and checked.
+## Recipes and CI
+
+How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
+
+`checks.yml` runs on every pull request and on `main`:
+
+- `check-adrs` — `docs/decisions/` and its index agree, and every citation of an ADR in the
+  tracked tree pins that ADR's current rev.
+- `check-python` — after `uv sync --locked --all-extras`, wise-ci's `check-python` action: ruff check
+  and format, interrogate, pydoclint and ty. The action's tool versions are wise-ci's at the commit
+  `uses:` names; the `check-python` dev dependency's `rev` in `pyproject.toml` names the same
+  commit, so a local run sees the same versions. Renovate bumps the two together.
+- `pytest` — `uv run pytest`, the full suite.
+
+Locally, after `uv sync --all-extras`, run `uv run --locked check-python` and `uv run pytest`.
+`uv sync` compiles the integrator in `native/`, so it needs a C++17 compiler on `PATH`.
