@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: WisewareOrg/wise-ci/check-adrs@27c324c2c8344a2aca928b98108feb7843e7a82e
+      - uses: WisewareOrg/wise-ci/check-adrs@1828322c974b48666a4822daf2e05cc454681b36
 
   check-python:
     name: check-python
@@ -38,7 +38,7 @@ jobs:
           version: "0.14.0"
 
       - run: uv sync --locked --all-extras
-      - uses: WisewareOrg/wise-ci/check-python@27c324c2c8344a2aca928b98108feb7843e7a82e
+      - uses: WisewareOrg/wise-ci/check-python@1828322c974b48666a4822daf2e05cc454681b36
 
   pytest:
     name: pytest
