@@ -30,7 +30,7 @@ wisedynamics = "wise_dynamics.pytest_plugin"
 [build-system]
 # bsk-sdk provides the headers of the Basilisk the integrator links, bsk its libdynamicsLib.so; every
 # requirement is pinned exactly, cmake and ninja below, since uv does not lock the build environment.
-requires = ["scikit-build-core==1.2.0", "bsk==2.12.2", "bsk-sdk==2.12.2"]
+requires = ["scikit-build-core==1.2.1", "bsk==2.12.2", "bsk-sdk==2.12.2"]
 build-backend = "scikit_build_core.build"
 
 [tool.scikit-build]
