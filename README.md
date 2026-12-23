@@ -62,7 +62,7 @@ WiseDynamics depends on no flight software; flight software depends on WiseDynam
 
 How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
 
-`wise-ci.yml` runs on every pull request, on `main`, in the merge queue and weekly. Its `wise-ci` job
+`wise-ci.yml` runs on every pull request, on `main` and weekly. Its `wise-ci` job
 runs `uv run --locked wise-ci`: every check wise-ci holds, one verdict each, the same command and the same
 closure as a local run. `wise-ci` is the dev dependency in `pyproject.toml`, whose `rev` Renovate moves; `mise.toml`
 pins `uv`. The `codeql` job analyzes the languages wise-ci's matrix names.
