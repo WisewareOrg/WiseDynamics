@@ -56,21 +56,21 @@ WiseDynamics depends on no flight software; flight software depends on WiseDynam
 - `wise_dynamics/basilisk/` — the vehicle and scenario interfaces, the vehicles, the scenarios and the flight-software host.
 - `tests/` — the test suite.
 - `justfile` — the `session` recipe.
-- `docs/decisions/` — this repository's ADRs.
+- `docs/` — the [documentation index](docs/README.md) and this repository's ADRs in `docs/decisions/`.
 
 ## Recipes and CI
 
 How to take part is the [organization contributing guide](https://github.com/WisewareOrg/.github/blob/main/CONTRIBUTING.md).
 
-`checks.yml` runs on every pull request and on `main`:
+`wise-ci.yml` runs on every pull request, on `main`, in the merge queue and weekly. Its `wise-ci` job
+runs `uv run --locked wise-ci`: every check wise-ci holds, one verdict each, the same command and the same
+closure as a local run. `wise-ci` is the dev dependency in `pyproject.toml`, and its `rev` is the one pin
+Renovate moves. The `codeql` job analyzes the languages wise-ci's matrix names.
+`process-gates.yml` runs `check-branch`, `pr-title` and `repo-floor`, each one `wise-ci` check.
 
-- `check-adrs` — `docs/decisions/` and its index agree, and every citation of an ADR in the
-  tracked tree pins that ADR's current rev.
-- `check-python` — after `uv sync --locked --all-extras`, wise-ci's `check-python` action: ruff check
-  and format, interrogate, pydoclint and ty. The action's tool versions are wise-ci's at the commit
-  `uses:` names; the `check-python` dev dependency's `rev` in `pyproject.toml` names the same
-  commit, so a local run sees the same versions. Renovate bumps the two together.
-- `pytest` — `uv run pytest`, the full suite.
+`checks.yml` runs the `pytest` job: `uv run pytest`, the full suite, against the project installed from the
+commit.
 
-Locally, after `uv sync --all-extras`, run `uv run --locked check-python` and `uv run pytest`.
+Locally, run `uv run --locked wise-ci` and `uv run pytest`. The type check resolves the `notebook` extra
+through the `dev` group, so no extra flag is needed.
 `uv sync` compiles the integrator in `native/`, so it needs a C++17 compiler on `PATH`.
