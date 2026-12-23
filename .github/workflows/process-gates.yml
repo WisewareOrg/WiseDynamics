@@ -1,14 +1,13 @@
 name: process-gates
 
-# Satisfies the `process-gates` ruleset's required-status-check contexts (`check-branch`,
-# `pr-title`, `repo-floor`): each job is top-level and named for its context.
-# `merge_group` is a deliberate addition over wise-ci's own workflow: WiseKiosk's merge queue
-# re-runs its required checks there, and these three skip rather than repeat work a pull_request
-# run already did.
+# Satisfies the `process-gates` ruleset's required-status-check contexts: each job is top-level and
+# named for its context, so GitHub reports it bare rather than nested inside a caller's
+# reusable-workflow call. The job names here are the list; the ruleset is read with
+# `gh api repos/WisewareOrg/wise-ci/rules/branches/main`. No `edited`: pr_title reads the pull
+# request's current title from the API on `pull_request`, so a title fix needs a re-run. Each job runs
+# a check the `wise-ci` job also runs (docs/CI.md, the paragraph "What blocks a merge into `main`").
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
-  merge_group:
 
 permissions: {}
 
@@ -21,7 +20,6 @@ jobs:
   # `process-gates` ruleset names.
   check-branch:
     name: check-branch
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,7 +40,6 @@ jobs:
 
   pr-title:
     name: pr-title
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -64,7 +61,6 @@ jobs:
 
   repo-floor:
     name: repo-floor
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
