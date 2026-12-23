@@ -66,7 +66,7 @@ How to take part is the [organization contributing guide](https://github.com/Wis
 runs `uv run --locked wise-ci`: every check wise-ci holds, one verdict each, the same command and the same
 closure as a local run. `wise-ci` is the dev dependency in `pyproject.toml`, whose `rev` Renovate moves; `mise.toml`
 pins `uv`. The `codeql` job analyzes the languages wise-ci's matrix names.
-`process-gates.yml` runs `check-branch`, `pr-title` and `repo-floor`, each one `wise-ci` check.
+The branch name, pull request title and repository floor are `wise-ci` checks too.
 
 `checks.yml` runs the `pytest` job: `uv run pytest`, the full suite, against the project installed from the
 commit.
