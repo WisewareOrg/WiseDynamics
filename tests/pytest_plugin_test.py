@@ -208,7 +208,7 @@ def _standard_draws(seed: int, index: int) -> dict[str, np.ndarray]:
     return scenario.draws
 
 
-def test_case_seeding_matches_recorded_runs(pytester: pytest.Pytester):
+def test_case_seeding_matches_recorded_runs(pytester: pytest.Pytester) -> None:
     """Case 5 of seed 0 draws, and seeds its noise with, the recorded values.
 
     Args:
@@ -220,7 +220,7 @@ def test_case_seeding_matches_recorded_runs(pytester: pytest.Pytester):
     assert {name: value.tolist() for name, value in _draws_of(run).items()} == CASE_5_DRAWS
 
 
-def test_a_case_is_the_same_whatever_the_run_count(pytester: pytest.Pytester):
+def test_a_case_is_the_same_whatever_the_run_count(pytester: pytest.Pytester) -> None:
     """Case 5 draws the same values in a test of 8 cases as in one of 852.
 
     Args:
@@ -233,7 +233,7 @@ def test_a_case_is_the_same_whatever_the_run_count(pytester: pytest.Pytester):
         assert np.array_equal(value, _draws_of(large)[name])
 
 
-def test_each_case_records_the_standard_draws_its_vehicle_used(pytester: pytest.Pytester):
+def test_each_case_records_the_standard_draws_its_vehicle_used(pytester: pytest.Pytester) -> None:
     """Each case records the standard draws, and its vehicle and placement use them.
 
     Args:
@@ -255,7 +255,7 @@ def test_each_case_records_the_standard_draws_its_vehicle_used(pytester: pytest.
         assert not np.allclose(_draws_of(runs[0])[name], _draws_of(runs[1])[name])
 
 
-def test_the_run_file_carries_the_case_root_attrs(pytester: pytest.Pytester):
+def test_the_run_file_carries_the_case_root_attrs(pytester: pytest.Pytester) -> None:
     """A run file carries exactly the case's root attributes and the caller's probes.
 
     Args:
@@ -293,7 +293,7 @@ def test_the_run_file_carries_the_case_root_attrs(pytester: pytest.Pytester):
     )
 
 
-def test_the_fidelity_mark_reaches_the_run_file(pytester: pytest.Pytester):
+def test_the_fidelity_mark_reaches_the_run_file(pytester: pytest.Pytester) -> None:
     """A `sim_fidelity` mark sets the fidelity the run file records.
 
     Args:
@@ -303,7 +303,7 @@ def test_the_fidelity_mark_reaches_the_run_file(pytester: pytest.Pytester):
     assert run["attrs"]["fidelity"] == "hi"
 
 
-def test_attrs_cannot_replace_the_run_files_own(pytester: pytest.Pytester):
+def test_attrs_cannot_replace_the_run_files_own(pytester: pytest.Pytester) -> None:
     """Caller attributes naming one of the file's own are refused, and no file is written.
 
     Args:
@@ -347,7 +347,7 @@ def _default_session(pytester: pytest.Pytester, *args: str, runs: int = 2) -> py
 
 def test_a_session_with_no_sim_out_writes_to_the_default_run_folder(
     pytester: pytest.Pytester, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """Run files land in `<rootdir>/monte_carlo/<session>/<test file>/<test>/`; `TMPDIR` is empty.
 
     The test's directory holds the run files and `planned.json` and no stamp folder.
@@ -401,7 +401,7 @@ def _assert_two_cases_in_scratch(directory: Path) -> None:
 
 def test_a_capped_run_writes_to_scratch_and_leaves_the_active_session_alone(
     pytester: pytest.Pytester,
-):
+) -> None:
     """With pointer `x`, a capped run lands in `scratch`; the pointer and `x/` are untouched.
 
     Args:
@@ -419,7 +419,7 @@ def test_a_capped_run_writes_to_scratch_and_leaves_the_active_session_alone(
     assert [path.name for path in active.iterdir()] == ["keep.txt"]
 
 
-def test_a_capped_run_needs_no_active_session_and_writes_no_pointer(pytester: pytest.Pytester):
+def test_a_capped_run_needs_no_active_session_and_writes_no_pointer(pytester: pytest.Pytester) -> None:
     """With no pointer a capped run still works, in `scratch`, and creates no pointer.
 
     Args:
@@ -435,7 +435,7 @@ def test_a_capped_run_needs_no_active_session_and_writes_no_pointer(pytester: py
 
 def test_a_full_run_keeps_the_pointers_session_and_writes_nothing_to_scratch(
     pytester: pytest.Pytester,
-):
+) -> None:
     """`--full-monte-carlo` flies every case into the pointer's session, not `scratch`.
 
     Args:
@@ -455,7 +455,7 @@ def test_a_full_run_keeps_the_pointers_session_and_writes_nothing_to_scratch(
 
 def test_wise_dynamics_capped_forces_a_full_flight_flag_into_a_capped_scratch_run(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """With `WISE_DYNAMICS_CAPPED` set, `--full-monte-carlo` still flies 2 cases, into `scratch`.
 
     Args:
@@ -475,7 +475,7 @@ def test_wise_dynamics_capped_forces_a_full_flight_flag_into_a_capped_scratch_ru
     assert not active.exists()
 
 
-def test_sim_session_scratch_is_rejected_and_leaves_the_pointer(pytester: pytest.Pytester):
+def test_sim_session_scratch_is_rejected_and_leaves_the_pointer(pytester: pytest.Pytester) -> None:
     """`--sim-session scratch` is a usage error naming `scratch`, and writes no pointer.
 
     Args:
@@ -488,7 +488,7 @@ def test_sim_session_scratch_is_rejected_and_leaves_the_pointer(pytester: pytest
     assert not (pytester.path / "monte_carlo" / "SESSION").exists()
 
 
-def test_an_empty_sim_out_ini_setting_is_a_usage_error(pytester: pytest.Pytester):
+def test_an_empty_sim_out_ini_setting_is_a_usage_error(pytester: pytest.Pytester) -> None:
     """An empty `sim_out` ini value stops the session with a usage error naming the setting.
 
     Args:
@@ -505,7 +505,7 @@ def test_an_empty_sim_out_ini_setting_is_a_usage_error(pytester: pytest.Pytester
 
 def test_workers_write_to_the_relative_out_dir_resolved_against_rootdir(
     pytester: pytest.Pytester,
-):
+) -> None:
     """A relative `sim_out` resolves against rootdir, whatever directory a worker is in.
 
     Each worker changes directory before the plugin configures it, and the session pointer and run
@@ -536,7 +536,7 @@ def test_workers_write_to_the_relative_out_dir_resolved_against_rootdir(
     assert sorted(pytester.path.rglob("run_*.h5")) == in_out_dir
 
 
-def test_each_case_runs_for_sim_duration_s(pytester: pytest.Pytester):
+def test_each_case_runs_for_sim_duration_s(pytester: pytest.Pytester) -> None:
     """A case runs for its `sim_duration_s` mark, recording at every dynamics step.
 
     Args:
@@ -546,7 +546,7 @@ def test_each_case_runs_for_sim_duration_s(pytester: pytest.Pytester):
     assert run["t_s"].tolist() == [float(k) for k in range(21)]
 
 
-def test_a_pytest_run_without_xdist_works(pytester: pytest.Pytester):
+def test_a_pytest_run_without_xdist_works(pytester: pytest.Pytester) -> None:
     """A session runs with pytest-xdist disabled.
 
     Args:
@@ -559,7 +559,7 @@ def test_a_pytest_run_without_xdist_works(pytester: pytest.Pytester):
 @pytest.mark.parametrize("xdist", [("-p", "no:xdist"), ("-n", "2")], ids=["serial", "xdist"])
 def test_two_campaigns_in_one_session_each_run_in_their_own_directory(
     pytester: pytest.Pytester, xdist: tuple[str, ...]
-):
+) -> None:
     """Two tests differing in case count are two campaigns in one session's folder.
 
     Each test's run files are in its own directory, nothing is in the session's root, and the
@@ -586,7 +586,7 @@ def test_two_campaigns_in_one_session_each_run_in_their_own_directory(
     result.stdout.fnmatch_lines([f"wise-dynamics: 3 run files in {dir_a}", f"wise-dynamics: 2 run files in {dir_b}"])
 
 
-def test_each_session_holds_its_own_run_files(pytester: pytest.Pytester):
+def test_each_session_holds_its_own_run_files(pytester: pytest.Pytester) -> None:
     """Pointing at another session between two runs leaves the first session's files in place.
 
     Args:
@@ -604,7 +604,7 @@ def test_each_session_holds_its_own_run_files(pytester: pytest.Pytester):
 
 def test_test_files_outside_the_rootdir_are_named_by_their_stem(
     pytester: pytest.Pytester, tmp_path_factory: pytest.TempPathFactory
-):
+) -> None:
     """A test file outside `--rootdir` is named by its stem, so same-named tests do not collide.
 
     Args:
@@ -636,7 +636,7 @@ def test_test_files_outside_the_rootdir_are_named_by_their_stem(
     assert not [path for file in files for path in file.parent.rglob("run_*.h5")]
 
 
-def test_a_class_and_a_nested_class_qualify_the_directory(pytester: pytest.Pytester):
+def test_a_class_and_a_nested_class_qualify_the_directory(pytester: pytest.Pytester) -> None:
     """A test's directory is its file path, each class outermost first, then its function.
 
     Args:
@@ -662,7 +662,7 @@ def test_a_class_and_a_nested_class_qualify_the_directory(pytester: pytest.Pytes
     ]
 
 
-def test_the_closest_mark_wins_over_class_and_module_marks(pytester: pytest.Pytester):
+def test_the_closest_mark_wins_over_class_and_module_marks(pytester: pytest.Pytester) -> None:
     """A mark on a function overrides the class's, which overrides the module's.
 
     Args:
@@ -694,7 +694,7 @@ def test_the_closest_mark_wins_over_class_and_module_marks(pytester: pytest.Pyte
     pytester.runpytest_subprocess(*FULL).assert_outcomes(passed=7)
 
 
-def test_a_pytest_run_with_no_case_creates_no_run_folder(pytester: pytest.Pytester):
+def test_a_pytest_run_with_no_case_creates_no_run_folder(pytester: pytest.Pytester) -> None:
     """A session that runs no case creates neither the default run folder nor any run file.
 
     Args:
@@ -705,7 +705,7 @@ def test_a_pytest_run_with_no_case_creates_no_run_folder(pytester: pytest.Pytest
     assert not (pytester.path / "monte_carlo").exists()
 
 
-def test_an_unmarked_test_gets_the_defaults(pytester: pytest.Pytester):
+def test_an_unmarked_test_gets_the_defaults(pytester: pytest.Pytester) -> None:
     """An unmarked test flies `leo500` at `lo` fidelity for 5700 s, in 8 cases.
 
     No case runs the vehicle: the values come from the fixtures.
@@ -763,7 +763,9 @@ def _bad_mark_session(pytester: pytest.Pytester, mark: str, *args: str) -> pytes
         ("sim_vehicle(1, 2)", "sim_vehicle"),
     ],
 )
-def test_a_bad_mark_fails_collection_naming_the_test_and_the_mark(pytester: pytest.Pytester, mark: str, name: str):
+def test_a_bad_mark_fails_collection_naming_the_test_and_the_mark(
+    pytester: pytest.Pytester, mark: str, name: str
+) -> None:
     """A bad mark fails collection, naming the test's node id and the mark.
 
     Args:
@@ -803,7 +805,7 @@ MARKdef test_case(sim_case_index, sim_scenario):
 )
 def test_the_sim_vehicle_mark_chooses_the_vehicle_class_a_scenario_flies(
     pytester: pytest.Pytester, scenario: str, mark: str, expected: str
-):
+) -> None:
     """A marked vehicle is the class the scenario flies; no mark flies the plugin's default, `imu_spacecraft`.
 
     Args:
@@ -820,7 +822,7 @@ def test_the_sim_vehicle_mark_chooses_the_vehicle_class_a_scenario_flies(
 
 def test_an_unknown_sim_vehicle_fails_collection_listing_the_known_names(
     pytester: pytest.Pytester,
-):
+) -> None:
     """An unregistered vehicle name fails collection naming the mark, the bad name and the known.
 
     Args:
@@ -845,7 +847,7 @@ def test_an_unknown_sim_vehicle_fails_collection_listing_the_known_names(
 )
 def test_a_bare_run_caps_every_tests_case_count_at_two_and_the_flag_lifts_it(
     pytester: pytest.Pytester, full: bool, expected: dict[str, int]
-):
+) -> None:
     """Without `--full-monte-carlo` a test's cases are capped at 2; fewer requested keeps its own.
 
     Args:
@@ -876,7 +878,7 @@ def test_a_bare_run_caps_every_tests_case_count_at_two_and_the_flag_lifts_it(
         assert len([line for line in result.outlines if line.startswith(f"test_cap.py::{name}[")]) == count
 
 
-def test_a_capped_run_leaves_fidelity_and_duration_to_the_marks(pytester: pytest.Pytester):
+def test_a_capped_run_leaves_fidelity_and_duration_to_the_marks(pytester: pytest.Pytester) -> None:
     """The cap changes the case count only.
 
     Args:
@@ -897,7 +899,7 @@ def test_a_capped_run_leaves_fidelity_and_duration_to_the_marks(pytester: pytest
     pytester.runpytest_subprocess("-p", "no:xdist").assert_outcomes(passed=2)
 
 
-def test_a_capped_run_still_rejects_a_bad_mark(pytester: pytest.Pytester):
+def test_a_capped_run_still_rejects_a_bad_mark(pytester: pytest.Pytester) -> None:
     """A `sim_runs(0)` mark fails collection in a capped run; the cap does not repair it.
 
     Args:
@@ -907,7 +909,7 @@ def test_a_capped_run_still_rejects_a_bad_mark(pytester: pytest.Pytester):
     result.stdout.fnmatch_lines(["*.py::test_case: sim_runs: *"])
 
 
-def test_each_removed_option_is_unknown(pytester: pytest.Pytester):
+def test_each_removed_option_is_unknown(pytester: pytest.Pytester) -> None:
     """Each `--sim-*` option, and `--ci`, is an unrecognized argument.
 
     Args:
@@ -930,7 +932,7 @@ def test_each_removed_option_is_unknown(pytester: pytest.Pytester):
         assert option in unrecognized[0]
 
 
-def test_the_five_marks_are_registered_and_sim_out_is_not(pytester: pytest.Pytester):
+def test_the_five_marks_are_registered_and_sim_out_is_not(pytester: pytest.Pytester) -> None:
     """`--strict-markers` accepts the five marks and rejects `sim_out`, which is not a mark.
 
     Args:
@@ -969,7 +971,7 @@ def _strict_session(pytester: pytest.Pytester, marks: list[str]) -> pytest.RunRe
 
 def test_a_rerun_of_other_cases_keeps_the_planned_count_and_the_other_files(
     pytester: pytest.Pytester,
-):
+) -> None:
     """Running one case at a time into a session leaves `planned.json` at `sim_runs`.
 
     Case 0 runs under pytest-xdist, then case 1 alone by its node id; the second run neither
@@ -1004,7 +1006,7 @@ def test_a_rerun_of_other_cases_keeps_the_planned_count_and_the_other_files(
     assert [path.name for path in session.iterdir()] == ["test_scenario"]
 
 
-def test_a_collect_only_pytest_run_creates_nothing(pytester: pytest.Pytester):
+def test_a_collect_only_pytest_run_creates_nothing(pytester: pytest.Pytester) -> None:
     """`--collect-only` creates no run folder and no `planned.json`.
 
     Args:
@@ -1100,7 +1102,7 @@ def _provenance_attrs(pytester: pytest.Pytester) -> dict:
     return {key: run["attrs"][prefix + key] for key in ("install", "commit", "requested_revision", "dirty")}
 
 
-def test_a_pinned_install_records_its_commit_as_pinned(pytester: pytest.Pytester):
+def test_a_pinned_install_records_its_commit_as_pinned(pytester: pytest.Pytester) -> None:
     """A VCS install records `pinned`, its commit, its requested revision and a clean tree.
 
     Args:
@@ -1126,7 +1128,7 @@ def test_a_pinned_install_records_its_commit_as_pinned(pytester: pytest.Pytester
 @pytest.mark.parametrize("dirty", [False, True], ids=["clean", "dirty"])
 def test_an_editable_install_records_its_checkouts_commit_and_dirt(
     pytester: pytest.Pytester, tmp_path: Path, dirty: bool
-):
+) -> None:
     """An editable install records `local`, the checkout's HEAD and whether it has changes.
 
     Args:
@@ -1147,7 +1149,7 @@ def test_an_editable_install_records_its_checkouts_commit_and_dirt(
     assert bool(found["dirty"]) is dirty
 
 
-def test_the_install_under_test_records_its_kind_and_the_commit_under_test(pytester: pytest.Pytester):
+def test_the_install_under_test_records_its_kind_and_the_commit_under_test(pytester: pytest.Pytester) -> None:
     """With nothing patched, the install the suite runs on records its kind and the checkout's HEAD.
 
     The kind expected is `WISE_DYNAMICS_EXPECT_INSTALL`, `local` when unset: an editable checkout, as a
@@ -1172,7 +1174,7 @@ def test_the_install_under_test_records_its_kind_and_the_commit_under_test(pytes
 @pytest.mark.parametrize("case", ["no-direct-url", "git-unavailable"])
 def test_an_install_that_cannot_be_described_stops_the_pytest_run(
     pytester: pytest.Pytester, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
-):
+) -> None:
     """An install the plugin cannot describe exits 4, names both supported installs, runs no case.
 
     Args:
@@ -1196,7 +1198,7 @@ def test_an_install_that_cannot_be_described_stops_the_pytest_run(
     assert not list(pytester.path.rglob("run_*.h5"))
 
 
-def test_the_plugin_runs_without_the_notebook_extra(pytester: pytest.Pytester):
+def test_the_plugin_runs_without_the_notebook_extra(pytester: pytest.Pytester) -> None:
     """With IPython and jupytext unimportable, a sim test still runs; the notebook module says why.
 
     Args:
@@ -1228,7 +1230,7 @@ def test_the_plugin_runs_without_the_notebook_extra(pytester: pytest.Pytester):
     assert len(list((pytester.path / "monte_carlo" / SESSION).rglob("run_*.h5"))) == 1
 
 
-def test_a_pytest_run_using_no_sim_fixture_imports_no_basilisk(pytester: pytest.Pytester):
+def test_a_pytest_run_using_no_sim_fixture_imports_no_basilisk(pytester: pytest.Pytester) -> None:
     """The plugin loads into every session without importing Basilisk.
 
     Args:
@@ -1246,7 +1248,7 @@ def test_a_pytest_run_using_no_sim_fixture_imports_no_basilisk(pytester: pytest.
     pytester.runpytest_subprocess(*FULL).assert_outcomes(passed=1)
 
 
-def test_the_readme_scenario_runs_as_a_pytest_run(pytester: pytest.Pytester):
+def test_the_readme_scenario_runs_as_a_pytest_run(pytester: pytest.Pytester) -> None:
     """The README's worked example, marks included, runs in the active session and writes its files.
 
     Args:
@@ -1287,7 +1289,7 @@ def test_plain():
 
 def test_sim_session_with_a_name_writes_the_pointer_and_collects_nothing(
     pytester: pytest.Pytester,
-):
+) -> None:
     """`--sim-session x` writes `<root>/SESSION`, prints `session: x`, exits 0 and runs no test.
 
     Args:
@@ -1302,7 +1304,7 @@ def test_sim_session_with_a_name_writes_the_pointer_and_collects_nothing(
     assert not any("test_boom" in line or "passed" in line for line in result.outlines)
 
 
-def test_sim_session_writes_the_pointer_under_the_ini_root(pytester: pytest.Pytester):
+def test_sim_session_writes_the_pointer_under_the_ini_root(pytester: pytest.Pytester) -> None:
     """The pointer is `<sim_out>/SESSION`, the root created if it does not exist.
 
     Args:
@@ -1317,7 +1319,7 @@ def test_sim_session_writes_the_pointer_under_the_ini_root(pytester: pytest.Pyte
 
 
 @pytest.mark.parametrize("name", ["a", "7", "v1.2", "run_3-b", "A.b_c-d"])
-def test_sim_session_accepts_a_valid_name(pytester: pytest.Pytester, name: str):
+def test_sim_session_accepts_a_valid_name(pytester: pytest.Pytester, name: str) -> None:
     """A name of letters, digits, `.`, `_` and `-`, starting with a letter or digit, is written.
 
     Args:
@@ -1331,7 +1333,7 @@ def test_sim_session_accepts_a_valid_name(pytester: pytest.Pytester, name: str):
 
 
 @pytest.mark.parametrize("name", ["..", ".", "-x", ".hidden", "SESSION", "a/b", "_a"])
-def test_sim_session_refuses_an_invalid_name_and_leaves_the_pointer(pytester: pytest.Pytester, name: str):
+def test_sim_session_refuses_an_invalid_name_and_leaves_the_pointer(pytester: pytest.Pytester, name: str) -> None:
     """An invalid name exits non-zero, not as an unknown option; the pointer is left as it was.
 
     Args:
@@ -1349,7 +1351,7 @@ def test_sim_session_refuses_an_invalid_name_and_leaves_the_pointer(pytester: py
 
 def test_sim_session_without_a_name_shows_the_active_session_and_the_others(
     pytester: pytest.Pytester,
-):
+) -> None:
     """With no name it prints `active: <name>`, then each other directory under the root.
 
     Args:
@@ -1366,7 +1368,7 @@ def test_sim_session_without_a_name_shows_the_active_session_and_the_others(
     assert sorted(lines[1:]) == ["alpha", "gamma"]
 
 
-def test_sim_session_without_a_name_and_no_pointer_says_none(pytester: pytest.Pytester):
+def test_sim_session_without_a_name_and_no_pointer_says_none(pytester: pytest.Pytester) -> None:
     """With no pointer, and no root at all, it prints `active: none` and exits 0.
 
     Args:
@@ -1379,7 +1381,7 @@ def test_sim_session_without_a_name_and_no_pointer_says_none(pytester: pytest.Py
     assert not (pytester.path / "monte_carlo").exists()
 
 
-def test_sim_session_under_xdist_addopts_starts_no_workers(pytester: pytest.Pytester):
+def test_sim_session_under_xdist_addopts_starts_no_workers(pytester: pytest.Pytester) -> None:
     """With `-n auto` in `addopts`, `--sim-session x` runs no pytest session at all.
 
     A conftest writes a marker file in `pytest_sessionstart`; a plain run proves the marker works,
@@ -1413,7 +1415,7 @@ def test_sim_session_under_xdist_addopts_starts_no_workers(pytester: pytest.Pyte
 
 
 @pytest.mark.parametrize("blocker", ["broken-pointer", "undescribable-install"])
-def test_sim_session_is_not_blocked_by_a_broken_pointer_or_install(pytester: pytest.Pytester, blocker: str):
+def test_sim_session_is_not_blocked_by_a_broken_pointer_or_install(pytester: pytest.Pytester, blocker: str) -> None:
     """The option needs neither a readable pointer nor a describable install.
 
     Args:
@@ -1440,7 +1442,7 @@ def test_sim_session_is_not_blocked_by_a_broken_pointer_or_install(pytester: pyt
 @pytest.mark.parametrize("xdist", [("-p", "no:xdist"), ("-n", "2")], ids=["serial", "xdist"])
 def test_with_no_pointer_each_monte_carlo_test_errors_and_other_tests_run(
     pytester: pytest.Pytester, xdist: tuple[str, ...]
-):
+) -> None:
     """Each Monte Carlo test shows one `no-session` error naming `--sim-session`; plain tests pass.
 
     Nothing is written.
@@ -1473,7 +1475,7 @@ def test_with_no_pointer_each_monte_carlo_test_errors_and_other_tests_run(
 @pytest.mark.parametrize("xdist", [("-p", "no:xdist"), ("-n", "2")], ids=["serial", "xdist"])
 def test_with_no_pointer_the_run_exits_one_and_stops_on_no_usage_error(
     pytester: pytest.Pytester, xdist: tuple[str, ...]
-):
+) -> None:
     """With no active session the run exits 1 (tests failed), not 4 (usage error), on every path.
 
     The errors come from worker configuration, collection and `pytest_collection_finish`
@@ -1493,7 +1495,7 @@ def test_with_no_pointer_the_run_exits_one_and_stops_on_no_usage_error(
     assert not (pytester.path / "monte_carlo").exists()
 
 
-def test_with_no_pointer_collect_only_exits_zero(pytester: pytest.Pytester):
+def test_with_no_pointer_collect_only_exits_zero(pytester: pytest.Pytester) -> None:
     """With no active session `--collect-only` exits 0: collection alone raises no error.
 
     Args:
@@ -1526,7 +1528,7 @@ def pytest_collect_file(parent, file_path):
 """
 
 
-def test_a_non_function_item_does_not_stop_collection_finish(pytester: pytest.Pytester):
+def test_a_non_function_item_does_not_stop_collection_finish(pytester: pytest.Pytester) -> None:
     """A plain `pytest.Item`, which has no `fixturenames`, collects alongside a Monte Carlo test.
 
     The custom item passes, the Monte Carlo test still gets its `planned.json`, and the run exits 0.
@@ -1548,7 +1550,7 @@ def test_a_non_function_item_does_not_stop_collection_finish(pytester: pytest.Py
     assert json.loads(planned.read_text()) == {"runs": 1, "nodeid": "test_scenario.py::test_case"}
 
 
-def test_a_session_switch_after_start_does_not_split_a_run(pytester: pytest.Pytester):
+def test_a_session_switch_after_start_does_not_split_a_run(pytester: pytest.Pytester) -> None:
     """Workers use the session the controller handed them, whatever the pointer says later.
 
     Each worker rewrites the pointer to `other` as it configures, after the controller resolved the
@@ -1620,7 +1622,7 @@ def _caller_attrs(pytester: pytest.Pytester, repository: bool, dirty: bool = Fal
 
 
 @pytest.mark.parametrize("dirty", [False, True], ids=["clean", "dirty"])
-def test_the_run_file_records_the_rootdir_repositorys_commit_and_dirt(pytester: pytest.Pytester, dirty: bool):
+def test_the_run_file_records_the_rootdir_repositorys_commit_and_dirt(pytester: pytest.Pytester, dirty: bool) -> None:
     """The caller's repository HEAD and whether it has changes sit beside the install's.
 
     Args:
@@ -1637,7 +1639,7 @@ def test_the_run_file_records_the_rootdir_repositorys_commit_and_dirt(pytester: 
 
 def test_a_rootdir_that_is_not_a_git_checkout_records_no_caller_provenance(
     pytester: pytest.Pytester,
-):
+) -> None:
     """With no repository there is no commit to record, so neither attribute is written.
 
     Args:

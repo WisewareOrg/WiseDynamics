@@ -275,7 +275,7 @@ def shell() -> Iterator[InteractiveShell]:
     InteractiveShell.clear_instance()
 
 
-def _magic_env(monkeypatch: pytest.MonkeyPatch, session: Path | None = None, capped: bool = False):
+def _magic_env(monkeypatch: pytest.MonkeyPatch, session: Path | None = None, capped: bool = False) -> None:
     """Set exactly the variables the magic reads; `CI` is unset.
 
     Args:
@@ -306,7 +306,7 @@ def _body(cell: nbformat.NotebookNode) -> str:
 
 def test_an_unsaved_cell_is_refused_and_nothing_runs(
     shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """A cell that differs from the saved notebook raises the unsaved message before running.
 
     Args:
@@ -328,7 +328,7 @@ def test_an_unsaved_cell_is_refused_and_nothing_runs(
 
 def test_an_unpaired_notebook_is_refused_with_how_to_pair_it(
     shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """A notebook with neither metadata pairing nor `jupytext.toml` is refused; no `.py` appears.
 
     Args:
@@ -349,7 +349,7 @@ def test_an_unpaired_notebook_is_refused_with_how_to_pair_it(
 
 def test_a_notebook_paired_only_by_jupytext_toml_runs(
     shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """With the pairing in `jupytext.toml` and none in the notebook, the cell's test runs.
 
     The kernel also sets VS Code's `__vsc_ipynb_file__` beside a `JPY_SESSION_NAME` that names no
@@ -373,7 +373,7 @@ def test_a_notebook_paired_only_by_jupytext_toml_runs(
 
 def test_a_notebook_given_as_its_paired_py_runs(
     shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """A notebook opened as the Jupytext `.py` runs that `.py`'s test and is not re-synced.
 
     Args:
@@ -397,7 +397,7 @@ def test_a_notebook_given_as_its_paired_py_runs(
 @pytest.mark.parametrize("run", ["first", "last"])
 def test_cells_after_the_last_campaign_are_marked_notebook_only_before_the_run(
     run: str, shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """Unmarked code cells after the last `%%monte_carlo` cell are marked and skipped on import.
 
     Whichever campaign runs, a cell between the two, and a later cell already carrying `active`,
@@ -435,7 +435,7 @@ def test_cells_after_the_last_campaign_are_marked_notebook_only_before_the_run(
 
 def test_a_notebook_with_nothing_to_mark_is_not_rewritten(
     shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """With every cell after the campaign already marked, the saved `.ipynb` is left untouched.
 
     Args:
@@ -456,7 +456,9 @@ def test_a_notebook_with_nothing_to_mark_is_not_rewritten(
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
 
 
-def test_a_cell_defining_no_test_is_refused(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+def test_a_cell_defining_no_test_is_refused(
+    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     """A saved cell that neither defines nor creates a test raises, after its code has run.
 
     Args:
@@ -474,7 +476,9 @@ def test_a_cell_defining_no_test_is_refused(shell: InteractiveShell, monkeypatch
     assert (tmp_path / "ran").exists()
 
 
-def test_no_path_source_is_refused_asking_for_the_path(shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch):
+def test_no_path_source_is_refused_asking_for_the_path(
+    shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """With no argument, no `JPY_SESSION_NAME` and no `__vsc_ipynb_file__`, the magic asks for one.
 
     Args:
@@ -499,7 +503,7 @@ def test_the_run_gets_the_full_monte_carlo_option_unless_wise_dynamics_capped_is
     capped: bool,
     ci: bool,
     full: bool,
-):
+) -> None:
     """The cell's test sees `--full-monte-carlo` exactly when the variable is unset; `CI` is moot.
 
     Args:
@@ -560,7 +564,7 @@ def test_old():
 
 def test_the_magic_runs_the_tests_a_cell_defines_or_creates_once_and_no_earlier_one(
     shell: InteractiveShell, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-):
+) -> None:
     """A `def`, a function bound by assignment and a class built by `type` each run once.
 
     A `test*` function an earlier cell defined is in the namespace before the cell runs, so it is
@@ -583,7 +587,7 @@ def test_the_magic_runs_the_tests_a_cell_defines_or_creates_once_and_no_earlier_
     assert sorted(log.read_text().split()) == ["TestMade", "test_defined", "test_made"]
 
 
-def test_the_magic_runs_only_its_cells_tests_in_workers_and_raises_on_failure(tmp_path: Path):
+def test_the_magic_runs_only_its_cells_tests_in_workers_and_raises_on_failure(tmp_path: Path) -> None:
     """In a real kernel the magic runs its own cell's tests only, and raises on a failing one.
 
     The workers import the `.py`, which holds neither the magic nor an `active="ipynb"` cell: the
@@ -652,7 +656,7 @@ def _expected_runs(directory: Path) -> list[dict]:
     return runs
 
 
-def test_a_real_campaign_runs_in_workers_and_a_second_kernel_loads_it(tmp_path: Path):
+def test_a_real_campaign_runs_in_workers_and_a_second_kernel_loads_it(tmp_path: Path) -> None:
     """A `leo500` campaign of four cases runs across workers; a fresh kernel loads every run.
 
     The run goes into the active session `real`. It prints no assert-rewrite warning, and its
@@ -711,7 +715,7 @@ def sim_notebook(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
-def test_load_runs_with_no_run_files_names_the_expected_folder(sim_notebook: Path):
+def test_load_runs_with_no_run_files_names_the_expected_folder(sim_notebook: Path) -> None:
     """With no folder in the active session, `load_runs` raises `FileNotFoundError` naming it.
 
     Args:
@@ -725,7 +729,7 @@ def test_load_runs_with_no_run_files_names_the_expected_folder(sim_notebook: Pat
 
 def test_load_runs_reads_the_active_session_and_reports_found_planned_and_crashed(
     sim_notebook: Path, capsys: pytest.CaptureFixture[str]
-):
+) -> None:
     """Cases 0, 1 and 3 of 4 are returned, case 2's crash is reported, a stale case 9 is ignored.
 
     Args:
@@ -740,7 +744,7 @@ def test_load_runs_reads_the_active_session_and_reports_found_planned_and_crashe
     assert capsys.readouterr().out == "s: 3 of 4 cases, crashed: 2\n"
 
 
-def test_a_string_dataset_round_trips_through_the_writer_and_load_runs(sim_notebook: Path):
+def test_a_string_dataset_round_trips_through_the_writer_and_load_runs(sim_notebook: Path) -> None:
     """A string array `write_run_file` writes comes back from `load_runs` as `str`, units kept.
 
     Args:
@@ -763,7 +767,9 @@ def test_a_string_dataset_round_trips_through_the_writer_and_load_runs(sim_noteb
     assert units == "enum"
 
 
-def test_load_runs_follows_a_session_switch_within_one_process(sim_notebook: Path, capsys: pytest.CaptureFixture[str]):
+def test_load_runs_follows_a_session_switch_within_one_process(
+    sim_notebook: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Pointing at another session between two calls makes the second call read that session.
 
     Args:
@@ -783,7 +789,7 @@ def test_load_runs_follows_a_session_switch_within_one_process(sim_notebook: Pat
     assert capsys.readouterr().out == "second: 2 of 2 cases\n"
 
 
-def test_load_runs_with_no_active_session_names_how_to_pick_one(sim_notebook: Path):
+def test_load_runs_with_no_active_session_names_how_to_pick_one(sim_notebook: Path) -> None:
     """With no pointer, `load_runs` raises `RuntimeError` naming `--sim-session`.
 
     Args:
@@ -796,7 +802,7 @@ def test_load_runs_with_no_active_session_names_how_to_pick_one(sim_notebook: Pa
         wd_notebook.load_runs("TestA::test_x", sim_notebook)
 
 
-def test_load_runs_with_an_invalid_name_in_the_pointer_raises_that_error(sim_notebook: Path):
+def test_load_runs_with_an_invalid_name_in_the_pointer_raises_that_error(sim_notebook: Path) -> None:
     """A corrupt pointer is reported as such, not as "no session is active".
 
     Args:
@@ -810,7 +816,7 @@ def test_load_runs_with_an_invalid_name_in_the_pointer_raises_that_error(sim_not
     assert NO_SESSION not in str(raised.value)
 
 
-def test_load_runs_turns_a_methods_qualified_name_into_its_node_path(sim_notebook: Path):
+def test_load_runs_turns_a_methods_qualified_name_into_its_node_path(sim_notebook: Path) -> None:
     """A method object is looked up as `Class::method`, so a class the `.py` lacks is named so.
 
     Args:
@@ -820,7 +826,7 @@ def test_load_runs_turns_a_methods_qualified_name_into_its_node_path(sim_noteboo
         wd_notebook.load_runs(_Holder.test_x, sim_notebook)
 
 
-def test_load_runs_names_a_test_that_does_not_collect(sim_notebook: Path):
+def test_load_runs_names_a_test_that_does_not_collect(sim_notebook: Path) -> None:
     """A node that is not in the `.py` raises an error naming it, not a missing-folder error.
 
     Args:
@@ -830,7 +836,7 @@ def test_load_runs_names_a_test_that_does_not_collect(sim_notebook: Path):
         wd_notebook.load_runs("test_absent", sim_notebook)
 
 
-def test_load_runs_refuses_a_node_with_more_than_one_run_directory(sim_notebook: Path):
+def test_load_runs_refuses_a_node_with_more_than_one_run_directory(sim_notebook: Path) -> None:
     """A class collects two methods, each in its own run directory, so `load_runs` refuses it.
 
     Args:
@@ -842,7 +848,7 @@ def test_load_runs_refuses_a_node_with_more_than_one_run_directory(sim_notebook:
 
 def test_load_runs_follows_wise_dynamics_capped_to_the_scratch_session(
     sim_notebook: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-):
+) -> None:
     """With the variable set, `load_runs` reads `scratch`, not the pointer's session `s`.
 
     Args:

@@ -9,11 +9,11 @@ import json
 import numbers
 import os
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from datetime import UTC, datetime
 from importlib.metadata import distribution, version
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, Protocol
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
@@ -23,10 +23,21 @@ import pytest
 from wise_dynamics import sessions
 
 if TYPE_CHECKING:
+    from xdist.workermanage import WorkerController
+
     from wise_dynamics.basilisk.scenario import Scenario
     from wise_dynamics.basilisk.vehicle import Vehicle
 
 __all__: list[str] = []
+
+
+class _Scheduler(Protocol):
+    """The part of a pytest-xdist scheduler the plugin reads."""
+
+    @property
+    def config(self) -> pytest.Config:
+        """The configuration of the run the scheduler belongs to."""
+
 
 _WORKER_DIRS = "wise_dynamics_dirs"
 _WORKER_SESSION = "wise_dynamics_session"
@@ -194,7 +205,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 @pytest.hookimpl(optionalhook=True)
-def pytest_configure_node(node: Any) -> None:
+def pytest_configure_node(node: "WorkerController") -> None:
     """Hand a starting pytest-xdist worker the active session, or why there is none.
 
     Args:
@@ -208,7 +219,7 @@ def pytest_configure_node(node: Any) -> None:
 
 
 @pytest.hookimpl(optionalhook=True)
-def pytest_testnodedown(node: Any, error: object) -> None:
+def pytest_testnodedown(node: "WorkerController", error: object) -> None:
     """Collect the directories a pytest-xdist worker wrote run files to.
 
     Args:
@@ -281,7 +292,9 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
 
 
 @pytest.hookimpl(wrapper=True)
-def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Any:
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
     """Record a crash for a Monte Carlo case that failed in setup or call without a run file.
 
     Args:
@@ -307,7 +320,7 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) ->
 
 
 @pytest.hookimpl(optionalhook=True)
-def pytest_handlecrashitem(crashitem: str, report: pytest.TestReport, sched: Any) -> None:
+def pytest_handlecrashitem(crashitem: str, report: pytest.TestReport, sched: _Scheduler) -> None:
     """Record a crash for the Monte Carlo case a pytest-xdist worker died in.
 
     Args:
@@ -339,7 +352,7 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
         workeroutput[_WORKER_DIRS] = sorted(str(path) for path in written)
 
 
-def pytest_terminal_summary(terminalreporter: Any, config: pytest.Config) -> None:
+def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter, config: pytest.Config) -> None:
     """Report where the run files are, one line per directory that received any.
 
     Args:

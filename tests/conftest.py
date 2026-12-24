@@ -104,7 +104,7 @@ def commanding() -> type[_Commanding]:
     return _Commanding
 
 
-def _torque(value: float) -> Any:
+def _torque(value: float) -> messaging.ArrayMotorTorqueMsgPayload:
     """An `ArrayMotorTorqueMsgPayload` whose first torque is `value`.
 
     Args:

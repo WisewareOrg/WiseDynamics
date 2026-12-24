@@ -15,7 +15,7 @@ from Basilisk.simulation import spacecraft as bsk_spacecraft
 
 from tests.allocations import assert_no_native_allocations_per_tick
 from tests.stubs import Guidance
-from wise_dynamics.basilisk import FswHost, ImuSpacecraft, scenario
+from wise_dynamics.basilisk import FswHost, ImuSpacecraft, Vehicle, scenario
 from wise_dynamics.basilisk import _runge_kutta as runge_kutta
 from wise_dynamics.basilisk.scenarios import SCENARIOS
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
@@ -45,7 +45,7 @@ _BUILD_FACTS = [
 """The build facts the library must report, by their keys in `Basilisk.getBuildInfo()["abi"]`."""
 
 
-def _basilisk_rk3(craft: Any) -> None:
+def _basilisk_rk3(craft: bsk_spacecraft.Spacecraft) -> None:
     """Give a spacecraft Basilisk's own three-stage Runge-Kutta with Ralston's tableau, written out here.
 
     The tableau is the literal `lo` integrated with before the compiled integrator, not the one
@@ -63,7 +63,7 @@ def _basilisk_rk3(craft: Any) -> None:
     craft.setIntegrator(integrator)
 
 
-def _basilisk_rk4(craft: Any) -> None:
+def _basilisk_rk4(craft: bsk_spacecraft.Spacecraft) -> None:
     """Give a spacecraft Basilisk's own classical fourth-order Runge-Kutta, whose tableau it holds itself.
 
     Args:
@@ -108,7 +108,7 @@ def test_a_run_is_bit_identical_to_one_with_basilisks_integrator(
     commanding: type,
     torque: Callable[[float], Any],
     monkeypatch: pytest.MonkeyPatch,
-):
+) -> None:
     """Every dataset of a dispersed case is bit for bit the same as with Basilisk's own integrator.
 
     A vehicle with a wheel is commanded a torque every tick.
@@ -153,7 +153,7 @@ class _WithMovingMoon(Leo500):
     times of a tableau, `c`, reach the data.
     """
 
-    def __init__(self, vehicle: Any) -> None:
+    def __init__(self, vehicle: Vehicle) -> None:
         """Place `vehicle` as Leo500 does, then add the Moon.
 
         Args:
@@ -170,7 +170,9 @@ class _WithMovingMoon(Leo500):
 
 
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
-def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(fidelity: str, monkeypatch: pytest.MonkeyPatch):
+def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(
+    fidelity: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """With a moving Moon, every dataset is bit for bit the same as with Basilisk's own integrator.
 
     Args:
@@ -204,7 +206,7 @@ def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(fidelity: 
 @pytest.mark.parametrize("vehicle", sorted(VEHICLES))
 def test_a_step_of_the_compiled_integrator_makes_no_native_allocation(
     vehicle: str, fidelity: str, tmp_path: Path, commanding: type
-):
+) -> None:
     """Under the integrator's step, only the Basilisk functions it calls allocate, by their own doing.
 
     Args:
@@ -238,7 +240,7 @@ def test_a_step_of_the_compiled_integrator_makes_no_native_allocation(
     )
 
 
-def test_a_missing_library_is_refused(monkeypatch: pytest.MonkeyPatch):
+def test_a_missing_library_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     """Loading with no compiled integrator installed raises, saying to reinstall.
 
     Args:
@@ -255,7 +257,7 @@ def test_a_missing_library_is_refused(monkeypatch: pytest.MonkeyPatch):
         runge_kutta._load()
 
 
-def test_a_build_fact_basilisk_does_not_record_is_refused(monkeypatch: pytest.MonkeyPatch):
+def test_a_build_fact_basilisk_does_not_record_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     """Loading under a Basilisk that records no instruction set raises, naming the fact.
 
     Args:
@@ -269,7 +271,7 @@ def test_a_build_fact_basilisk_does_not_record_is_refused(monkeypatch: pytest.Mo
         runge_kutta._load()
 
 
-def test_a_library_built_against_another_basilisk_is_refused(monkeypatch: pytest.MonkeyPatch):
+def test_a_library_built_against_another_basilisk_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     """Loading the library under a Basilisk of another source revision raises, naming both.
 
     Args:
@@ -281,7 +283,7 @@ def test_a_library_built_against_another_basilisk_is_refused(monkeypatch: pytest
         runge_kutta._load()
 
 
-def test_the_library_reports_exactly_the_build_facts_held():
+def test_the_library_reports_exactly_the_build_facts_held() -> None:
     """The library reports each held build fact, and no fact the refusal test below does not hold."""
     reported = sorted(json.loads(runge_kutta._LIBRARY.wd_abi()))
 
@@ -289,7 +291,9 @@ def test_the_library_reports_exactly_the_build_facts_held():
 
 
 @pytest.mark.parametrize("fact", _BUILD_FACTS)
-def test_a_library_built_with_other_build_facts_than_basilisks_is_refused(fact: str, monkeypatch: pytest.MonkeyPatch):
+def test_a_library_built_with_other_build_facts_than_basilisks_is_refused(
+    fact: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Loading the library under a Basilisk recording any build fact other than the library's raises, naming it.
 
     Args:
@@ -320,7 +324,7 @@ def test_a_library_built_with_other_build_facts_than_basilisks_is_refused(fact: 
     ],
     ids=["short row", "too few rows", "short c", "above the diagonal", "on the diagonal", "no stage"],
 )
-def test_a_tableau_that_is_not_an_explicit_method_is_refused(a: tuple, b: tuple, c: tuple):
+def test_a_tableau_that_is_not_an_explicit_method_is_refused(a: tuple, b: tuple, c: tuple) -> None:
     """A tableau with a short row or array, a coefficient on or above the diagonal, or no stage raises.
 
     Args:
@@ -332,7 +336,7 @@ def test_a_tableau_that_is_not_an_explicit_method_is_refused(a: tuple, b: tuple,
         runge_kutta.Tableau(a=a, b=b, c=c)
 
 
-def test_a_spacecraft_that_does_not_take_the_integrator_is_refused():
+def test_a_spacecraft_that_does_not_take_the_integrator_is_refused() -> None:
     """A spacecraft whose integration is synced to another's keeps its integrator, and installing says so."""
     primary, secondary = bsk_spacecraft.Spacecraft(), bsk_spacecraft.Spacecraft()
     primary.syncDynamicsIntegration(secondary)
@@ -348,7 +352,7 @@ def test_a_spacecraft_that_does_not_take_the_integrator_is_refused():
     [lambda craft: runge_kutta.install(craft, scenario._RK4), runge_kutta.integrates_here],
     ids=["install", "integrates_here"],
 )
-def test_anything_but_a_spacecraft_is_refused(call: Callable[[Any], Any]):
+def test_anything_but_a_spacecraft_is_refused(call: Callable[[Any], Any]) -> None:
     """Installing on, or asking about, a Basilisk object that is not a `Spacecraft` raises, before its address is read.
 
     Args:

@@ -14,7 +14,7 @@ class HeavyImuSpacecraft(ImuSpacecraft):
     """
 
     mass_kg: float = 2250.0
-    inertia_B_kg_m2 = (
+    inertia_B_kg_m2 = (  # noqa: N815 -- public frame-suffix name
         (2700.0, 0.0, 0.0),
         (0.0, 2400.0, 0.0),
         (0.0, 0.0, 1200.0),

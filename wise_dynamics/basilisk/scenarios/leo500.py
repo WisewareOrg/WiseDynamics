@@ -45,13 +45,17 @@ class Leo500(Scenario):
     raan_rad: float = 48.2 * D2R
     arg_periapsis_rad: float = 347.8 * D2R
     true_anomaly_rad: float = 85.3 * D2R
-    q0_BN: tuple[float, float, float, float] = (
+    q0_BN: tuple[float, float, float, float] = (  # noqa: N815 -- public frame-suffix name
         0.7543859649122805,
         0.17543859649122806,
         0.3508771929824561,
         -0.5263157894736842,
     )
-    omega0_BN_B_rad_s: tuple[float, float, float] = (1.0 * D2R, 1.0 * D2R, 1.0 * D2R)
+    omega0_BN_B_rad_s: tuple[float, float, float] = (  # noqa: N815 -- public frame-suffix name
+        1.0 * D2R,
+        1.0 * D2R,
+        1.0 * D2R,
+    )
 
     def __init__(self, vehicle: Vehicle) -> None:
         """Place `vehicle` at the class attributes' placement, under point-mass Earth gravity.
@@ -101,11 +105,11 @@ class Leo500(Scenario):
         elements.a, elements.e = self.semi_major_axis_m, self.eccentricity
         elements.i, elements.Omega = self.inclination_rad, self.raan_rad
         elements.omega, elements.f = self.arg_periapsis_rad, self.true_anomaly_rad
-        r_N, v_N = orbitalMotion.elem2rv(self.mu_m3_s2["earth"], elements)
+        r_n, v_n = orbitalMotion.elem2rv(self.mu_m3_s2["earth"], elements)
         return {
             "q0_BN": np.asarray(self.q0_BN, dtype=float),
-            "r0_N": np.asarray(r_N, dtype=float),
-            "v0_N": np.asarray(v_N, dtype=float),
+            "r0_N": np.asarray(r_n, dtype=float),
+            "v0_N": np.asarray(v_n, dtype=float),
             "omega0_BN_B": np.asarray(self.omega0_BN_B_rad_s, dtype=float),
         }
 

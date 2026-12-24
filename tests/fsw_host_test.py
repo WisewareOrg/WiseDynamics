@@ -13,7 +13,7 @@ from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 HALF_SECOND_NS = 500_000_000
 
 
-class _Boom(Exception):
+class _BoomError(Exception):
     """The stub build's own exception."""
 
 
@@ -22,7 +22,7 @@ class _Stub:
 
     It logs `"boot"`, then each tick's `t_ns`, in `events`; each tick's roles in `roles`; each
     tick's `t_ns` to the `imu` reading's `AngVelPlatform` in `gyro`; and each tick's payloads, as
-    given, in `payloads`, and each tick's mapping itself in `mappings`. It raises `_Boom` in
+    given, in `payloads`, and each tick's mapping itself in `mappings`. It raises `_BoomError` in
     `fail_in`, `"boot"` or `"tick"`, and keeps it in `raised`. The `commanding` fixture's build
     commands.
 
@@ -32,11 +32,11 @@ class _Stub:
 
     period_s = 0.5
 
-    def __init__(self, fail_in: str | None = None):
+    def __init__(self, fail_in: str | None = None) -> None:
         """Set where the build fails.
 
         Args:
-            fail_in: `"boot"` or `"tick"` to raise `_Boom` there, else `None`.
+            fail_in: `"boot"` or `"tick"` to raise `_BoomError` there, else `None`.
         """
         self.events: list[str | int] = []
         self.gyro: dict[int, list[float]] = {}
@@ -44,7 +44,7 @@ class _Stub:
         self.payloads: list[Mapping[str, Any]] = []
         self.mappings: list[Any] = []
         self.fail_in = fail_in
-        self.raised: _Boom | None = None
+        self.raised: _BoomError | None = None
 
     def boot(self) -> None:
         """Log the boot, and raise when told to fail there."""
@@ -70,23 +70,23 @@ class _Stub:
         return {}
 
     def _maybe_fail(self, where: str) -> None:
-        """Raise `_Boom` when `where` is where the build is told to fail.
+        """Raise `_BoomError` when `where` is where the build is told to fail.
 
         Args:
             where: `"boot"` or `"tick"`.
 
         Raises:
-            _Boom: When `where` is `fail_in`.
+            _BoomError: When `where` is `fail_in`.
         """
         if self.fail_in == where:
             try:
-                raise _Boom(f"failed in {where}")
-            except _Boom as error:
+                raise _BoomError(f"failed in {where}")
+            except _BoomError as error:
                 self.raised = error
                 raise
 
 
-def test_a_build_boots_then_ticks_at_its_period_from_one_period_in():
+def test_a_build_boots_then_ticks_at_its_period_from_one_period_in() -> None:
     """Boot comes first; the ticks follow at each period, from `period_s` to the end, inclusive."""
     scenario = Leo500(ImuSpacecraft())
     build = _Stub()
@@ -99,7 +99,7 @@ def test_a_build_boots_then_ticks_at_its_period_from_one_period_in():
     assert host.failure is None
 
 
-def test_the_vehicle_s_readings_reach_the_build_by_role_as_sampled_at_the_tick():
+def test_the_vehicle_s_readings_reach_the_build_by_role_as_sampled_at_the_tick() -> None:
     """Each tick gets every role of `readers()`, and the IMU reading of that tick's instant."""
     scenario = Leo500(ImuSpacecraft())
     scenario.disperse_case(np.random.SeedSequence(0))
@@ -109,13 +109,13 @@ def test_the_vehicle_s_readings_reach_the_build_by_role_as_sampled_at_the_tick()
 
     assert build.roles == [sorted(scenario.vehicle.readers())] * 4
     t_s, _ = datasets["t_s"]
-    gyro_P, _ = datasets["imu/gyro_P"]
+    gyro_p, _ = datasets["imu/gyro_P"]
     for t_ns, reading in build.gyro.items():
         (row,) = np.flatnonzero(t_s == t_ns / 1e9)
-        assert reading == gyro_P[row].tolist(), t_ns
+        assert reading == gyro_p[row].tolist(), t_ns
 
 
-def test_every_tick_gets_each_role_s_payload_taken_at_reset():
+def test_every_tick_gets_each_role_s_payload_taken_at_reset() -> None:
     """Each role's payload is the same object at every tick."""
     scenario = Leo500(ImuSpacecraft())
     build = _Stub()
@@ -129,7 +129,7 @@ def test_every_tick_gets_each_role_s_payload_taken_at_reset():
             assert payloads[role] is first[role], f"tick {tick} got a new {role} payload"
 
 
-def test_a_tick_cannot_change_the_mapping_of_payloads_it_is_given():
+def test_a_tick_cannot_change_the_mapping_of_payloads_it_is_given() -> None:
     """The mapping every tick shares is read-only."""
     scenario = Leo500(ImuSpacecraft())
     build = _Stub()
@@ -141,7 +141,7 @@ def test_a_tick_cannot_change_the_mapping_of_payloads_it_is_given():
 
 
 @pytest.mark.parametrize("where", ["boot", "tick"])
-def test_an_exception_in_the_build_surfaces_whole_from_run(where: str):
+def test_an_exception_in_the_build_surfaces_whole_from_run(where: str) -> None:
     """`run` raises the build's own exception object, its traceback reaching into the build.
 
     Args:
@@ -151,7 +151,7 @@ def test_an_exception_in_the_build_surfaces_whole_from_run(where: str):
     build = _Stub(fail_in=where)
     host = FswHost(build, scenario.vehicle)
 
-    with pytest.raises(_Boom, match=f"failed in {where}") as raised:
+    with pytest.raises(_BoomError, match=f"failed in {where}") as raised:
         scenario.run(host, {}, duration_s=2.0)
 
     assert raised.value is build.raised
@@ -163,7 +163,7 @@ def test_an_exception_in_the_build_surfaces_whole_from_run(where: str):
 
 def test_a_command_for_a_role_with_no_writer_fails_the_run_at_that_tick(
     commanding: Callable[..., Any],
-):
+) -> None:
     """A tick commanding a role with no writer fails, naming it; the build is not ticked again.
 
     Args:
@@ -181,7 +181,7 @@ def test_a_command_for_a_role_with_no_writer_fails_the_run_at_that_tick(
 
 
 class _Raising(sysModel.SysModel):
-    """A module that raises `_Boom` at its first update after t = 0.
+    """A module that raises `_BoomError` at its first update after t = 0.
 
     Attributes:
         period_s: The module's period, in seconds.
@@ -189,21 +189,21 @@ class _Raising(sysModel.SysModel):
 
     period_s = 0.5
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
-        """Raise `_Boom` after t = 0.
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+        """Raise `_BoomError` after t = 0.
 
         Args:
             CurrentSimNanos: The current simulation time, in nanoseconds.
 
         Raises:
-            _Boom: At the first update after t = 0.
+            _BoomError: At the first update after t = 0.
         """
         if CurrentSimNanos > 0:
-            raise _Boom("not the host's")
+            raise _BoomError("not the host's")
 
 
 @pytest.mark.parametrize("hosted", [False, True], ids=["plain-fsw-module", "host-with-no-failure"])
-def test_an_error_no_host_kept_passes_from_run_as_basilisk_raised_it(hosted: bool):
+def test_an_error_no_host_kept_passes_from_run_as_basilisk_raised_it(hosted: bool) -> None:
     """With no kept failure, `run` raises Basilisk's own error, not one the host stored.
 
     The raising module is the flight-software module itself, or the ground beside an `FswHost`.
@@ -216,6 +216,7 @@ def test_an_error_no_host_kept_passes_from_run_as_basilisk_raised_it(hosted: boo
 
     with pytest.raises(RuntimeError, match="SWIG director method error"):
         if hosted:
+            assert host is not None
             scenario.run(host, {}, duration_s=2.0, ground=_Raising())
         else:
             scenario.run(_Raising(), {}, duration_s=2.0)
@@ -253,7 +254,7 @@ class _Unwritten(ImuSpacecraft):
         return {**super().readers(), "spare": spare}
 
 
-def test_a_role_subscribed_to_nothing_fails_the_reset_before_boot():
+def test_a_role_subscribed_to_nothing_fails_the_reset_before_boot() -> None:
     """`run` raises the host's error naming the unsubscribed role; the build never boots."""
     scenario = Leo500(_Unsubscribed())
     build = _Stub()
@@ -266,7 +267,7 @@ def test_a_role_subscribed_to_nothing_fails_the_reset_before_boot():
     assert build.events == []
 
 
-def test_a_role_never_written_by_the_first_tick_fails_it_before_the_build_ticks():
+def test_a_role_never_written_by_the_first_tick_fails_it_before_the_build_ticks() -> None:
     """`run` raises the host's error naming the unwritten role and the first tick's time."""
     scenario = Leo500(_Unwritten())
     build = _Stub()
@@ -282,13 +283,9 @@ def test_a_role_never_written_by_the_first_tick_fails_it_before_the_build_ticks(
 class _Commanded(ImuSpacecraft):
     """An `ImuSpacecraft` with one writer, role `spare`, a stand-alone `ArrayMotorTorqueMsg`."""
 
-    def __init__(self, **kwargs: Any) -> None:
-        """Build the vehicle and the stand-alone message its writer is.
-
-        Args:
-            **kwargs: As `ImuSpacecraft` takes them.
-        """
-        super().__init__(**kwargs)
+    def __init__(self) -> None:
+        """Build the vehicle and the stand-alone message its writer is."""
+        super().__init__()
         self.spare_cmd = messaging.ArrayMotorTorqueMsg()
 
     def writers(self) -> dict[str, Any]:
@@ -302,7 +299,7 @@ class _Commanded(ImuSpacecraft):
 
 def test_a_command_is_written_to_its_role_s_writer_at_the_tick_by_the_host(
     commanding: Callable[..., Any], torque: Callable[[float], Any]
-):
+) -> None:
     """Each tick's command is in its writer's message from that tick's instant, by the host.
 
     Args:
@@ -328,7 +325,7 @@ def test_a_command_is_written_to_its_role_s_writer_at_the_tick_by_the_host(
 
 def test_a_command_set_naming_a_role_with_no_writer_is_refused_whole_before_any_write(
     commanding: Callable[..., Any], torque: Callable[[float], Any]
-):
+) -> None:
     """Commanding roles with no writer fails, naming them and the writer roles; none is written.
 
     Args:
@@ -354,7 +351,7 @@ def test_a_command_set_naming_a_role_with_no_writer_is_refused_whole_before_any_
 
 def test_a_role_absent_from_a_tick_keeps_its_last_command(
     commanding: Callable[..., Any], torque: Callable[[float], Any]
-):
+) -> None:
     """Commanded at the first tick only, the writer's message holds that command to the end.
 
     Args:
@@ -379,7 +376,9 @@ def test_a_role_absent_from_a_tick_keeps_its_last_command(
     [0.25, messaging.IMUSensorMsgPayload()],
     ids=["not-a-payload", "another-message-s-payload"],
 )
-def test_a_command_its_writer_rejects_fails_the_run_kept_whole(commanding: Callable[..., Any], payload: Any):
+def test_a_command_its_writer_rejects_fails_the_run_kept_whole(
+    commanding: Callable[..., Any], payload: float | messaging.IMUSensorMsgPayload
+) -> None:
     """The writer's own error fails the tick, kept whole in `failure` and raised from `run`.
 
     Args:

@@ -15,7 +15,7 @@ import tempfile
 import time
 import types
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import h5py
 import numpy as np
@@ -33,6 +33,10 @@ except ImportError as error:
         "wise_dynamics.notebook needs IPython, jupytext and tqdm; "
         "install them with the extra: pip install 'wise-dynamics[notebook]'"
     ) from error
+
+if TYPE_CHECKING:
+    import nbformat
+    from xdist.workermanage import WorkerController
 
 from wise_dynamics import sessions
 from wise_dynamics.pytest_plugin import _active_session, _run_dir
@@ -268,7 +272,7 @@ class _Progress:
             self.total = len(session.items)
 
     @pytest.hookimpl(optionalhook=True)
-    def pytest_xdist_node_collection_finished(self, node: Any, ids: list[str]) -> None:
+    def pytest_xdist_node_collection_finished(self, node: "WorkerController", ids: list[str]) -> None:
         """Set the total from the first worker's collected ids.
 
         Args:
@@ -325,7 +329,7 @@ def _sync(notebook: Path) -> None:
         raise RuntimeError(f"jupytext could not sync {notebook}")
 
 
-def _is_campaign(cell: Any) -> bool:
+def _is_campaign(cell: "nbformat.NotebookNode") -> bool:
     """Tell whether a notebook cell is a `%%monte_carlo` cell.
 
     Args:

@@ -2,9 +2,10 @@
 
 import functools
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Protocol
 
 import numpy as np
+from Basilisk.simulation import spacecraft as spacecraft_module
 from Basilisk.simulation import svIntegrators
 from Basilisk.utilities import SimulationBaseClass, macros
 
@@ -14,7 +15,16 @@ from wise_dynamics.basilisk._thread_state import ThreadStateHold
 from wise_dynamics.basilisk.fsw_host import FswHost
 from wise_dynamics.basilisk.vehicle import Vehicle
 
-__all__ = ["Scenario"]
+__all__ = ["FlightModule", "Scenario"]
+
+
+class FlightModule(Protocol):
+    """A Basilisk module a scenario runs as flight software or as the ground."""
+
+    @property
+    def period_s(self) -> float:
+        """The module's period, in seconds."""
+
 
 _PROCESS = "scenario_process"
 _GROUND_PROCESS = "ground_process"
@@ -53,7 +63,7 @@ _RK4 = Tableau(
 """The classical fourth-order Runge-Kutta, which `med` integrates with."""
 
 
-def _rkf78(spacecraft: Any) -> None:
+def _rkf78(spacecraft: spacecraft_module.Spacecraft) -> None:
     """Give a spacecraft Basilisk's Runge-Kutta-Fehlberg 7(8), at the tolerances it sets, which it then owns.
 
     Args:
@@ -65,7 +75,7 @@ def _rkf78(spacecraft: Any) -> None:
     spacecraft.setIntegrator(integrator)
 
 
-_FIDELITY: dict[str, Callable[[Any], None]] = {
+_FIDELITY: dict[str, Callable[[spacecraft_module.Spacecraft], None]] = {
     "hi": _rkf78,
     "med": functools.partial(install_runge_kutta, tableau=_RK4),
     "lo": functools.partial(install_runge_kutta, tableau=_RALSTON_RK3),
@@ -186,11 +196,11 @@ class Scenario:
 
     def run(
         self,
-        fsw_module: Any,
+        fsw_module: FlightModule,
         fsw_fields: Mapping[str, tuple[Any, str, str]],
         *,
         duration_s: float,
-        ground: Any = None,
+        ground: FlightModule | None = None,
     ) -> dict[str, tuple[np.ndarray, str]]:
         """Run the vehicles with one flight-software module and record them all.
 

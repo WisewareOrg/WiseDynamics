@@ -35,7 +35,7 @@ def _truth_position(scenario: str, fidelity: str) -> np.ndarray:
 
 @pytest.mark.parametrize("fidelity", sorted(BUDGET_M))
 @pytest.mark.parametrize("scenario", sorted(SCENARIOS))
-def test_each_fidelity_stays_within_its_budget_of_hi(scenario: str, fidelity: str):
+def test_each_fidelity_stays_within_its_budget_of_hi(scenario: str, fidelity: str) -> None:
     """The truth position at every recorded instant is within the fidelity's budget of `hi`'s.
 
     It also differs from `hi`'s somewhere, so a fidelity that integrates as `hi` does is caught.

@@ -5,6 +5,7 @@ the arenas it carves small ones from. Python objects are not native allocations,
 one more arena depends on the heap the flight starts from, not on the flight.
 """
 
+import io
 import json
 import os
 import re
@@ -16,7 +17,6 @@ import warnings
 from collections import Counter
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
 
 import memray
 
@@ -130,7 +130,7 @@ def _tracked(fly: Callable[[int], object], ticks: int, file: Path) -> object:
     return json.loads(payload)
 
 
-def _read_before(pipe: Any, deadline: float) -> bytes | None:
+def _read_before(pipe: io.FileIO, deadline: float) -> bytes | None:
     """Read what the pipe holds next, waiting for it no later than `deadline`.
 
     Args:

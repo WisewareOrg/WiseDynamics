@@ -5,6 +5,7 @@ import ctypes
 import threading
 import weakref
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -23,7 +24,7 @@ from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 GUIDANCE_SIGMA_RN = [0.1, 0.2, 0.3]
 
 
-def _guidance():
+def _guidance() -> tuple[Guidance, dict[str, tuple[Any, str, str]]]:
     """Build Basilisk's stock `inertial3D` standing in for flight software.
 
     Returns:
@@ -35,7 +36,7 @@ def _guidance():
     return guidance, {"guidance/sigma_RN": (guidance.attRefOutMsg, "sigma_RN", "MRP")}
 
 
-def test_a_run_records_the_vehicle_and_fsw_fields_at_every_dynamics_step():
+def test_a_run_records_the_vehicle_and_fsw_fields_at_every_dynamics_step() -> None:
     """A run records `t_s`, the vehicle's fields and the flight-software fields at every step."""
     scenario = Leo500(ImuSpacecraft())
     fields = scenario.vehicle.recorded_fields()
@@ -49,12 +50,12 @@ def test_a_run_records_the_vehicle_and_fsw_fields_at_every_dynamics_step():
     for name, (_, _, field_units) in fields.items():
         assert datasets[name][0].shape == (51, widths.get(name, 3)), name
         assert datasets[name][1] == field_units
-    sigma_RN, units = datasets["guidance/sigma_RN"]
+    sigma_rn, units = datasets["guidance/sigma_RN"]
     assert units == "MRP"
-    assert np.allclose(sigma_RN[-1], GUIDANCE_SIGMA_RN)
+    assert np.allclose(sigma_rn[-1], GUIDANCE_SIGMA_RN)
 
 
-def test_hi_gives_the_vehicle_that_runs_basilisks_rkf78_at_its_tolerances(monkeypatch: pytest.MonkeyPatch):
+def test_hi_gives_the_vehicle_that_runs_basilisks_rkf78_at_its_tolerances(monkeypatch: pytest.MonkeyPatch) -> None:
     """`hi` gives the vehicle that runs Basilisk's RKF78, at a relative 1e-10 and an absolute 1e-12.
 
     Args:
@@ -90,7 +91,7 @@ def test_hi_gives_the_vehicle_that_runs_basilisks_rkf78_at_its_tolerances(monkey
 
 
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
-def test_lo_and_med_give_the_vehicle_that_runs_the_compiled_integrator(fidelity: str):
+def test_lo_and_med_give_the_vehicle_that_runs_the_compiled_integrator(fidelity: str) -> None:
     """`lo` and `med` give the vehicle that runs the compiled integrator.
 
     Args:
@@ -115,7 +116,7 @@ def test_lo_and_med_give_the_vehicle_that_runs_the_compiled_integrator(fidelity:
         (1 / 3, 333_333_333),
     ],
 )
-def test_the_step_is_the_largest_of_at_most_1_s_dividing_the_fsw_period(period_s: float, step_ns: int):
+def test_the_step_is_the_largest_of_at_most_1_s_dividing_the_fsw_period(period_s: float, step_ns: int) -> None:
     """The dynamics steps at the largest step of at most 1 s that divides the FSW's period.
 
     The sensors and the flight software then run at the flight software's period, and the
@@ -136,7 +137,7 @@ def test_the_step_is_the_largest_of_at_most_1_s_dividing_the_fsw_period(period_s
     assert record.TaskData.TaskPeriod == step_ns
 
 
-def test_a_flight_software_period_with_no_step_of_at_least_1_ms_is_refused():
+def test_a_flight_software_period_with_no_step_of_at_least_1_ms_is_refused() -> None:
     """A period of 1000000007 ns, a prime, divides into no step between 1 ms and 1 s."""
     scenario = Leo500(ImuSpacecraft())
     fsw = type("_Paced", (Guidance,), {"period_s": 1.000000007})()
@@ -144,7 +145,7 @@ def test_a_flight_software_period_with_no_step_of_at_least_1_ms_is_refused():
         scenario.run(fsw, {}, duration_s=0.0)
 
 
-def test_the_dynamics_task_holds_the_models_and_the_sensor_task_the_sensors():
+def test_the_dynamics_task_holds_the_models_and_the_sensor_task_the_sensors() -> None:
     """The propagated modules step with the dynamics; the sensors only at the FSW period."""
     vehicle = ImuSpacecraft()
     scenario = Leo500(vehicle)
@@ -158,7 +159,7 @@ def test_the_dynamics_task_holds_the_models_and_the_sensor_task_the_sensors():
     assert sensors.TaskModels == [vehicle.imu], "the sensor task holds other models than the IMU"
 
 
-def test_two_fidelities_of_one_case_draw_the_same_sensor_noise():
+def test_two_fidelities_of_one_case_draw_the_same_sensor_noise() -> None:
     """Sampled at the flight software's period, a case's IMU noise does not depend on the tier.
 
     The tiers' IMU outputs differ by exactly their truth difference: the bias and the noise are
@@ -180,7 +181,7 @@ def test_two_fidelities_of_one_case_draw_the_same_sensor_noise():
     )
 
 
-def test_a_scenario_runs_once():
+def test_a_scenario_runs_once() -> None:
     """A second `run` of the same scenario is refused."""
     scenario = Leo500(ImuSpacecraft())
     scenario.run(Guidance(), {}, duration_s=1.0)
@@ -212,7 +213,7 @@ class _Stepping(sysModel.SysModel):
         self.read_ns: list[int] = []
         self.output_msg = messaging.NavAttMsg()
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Note the call time and the IMU output's write time, and write the call time plus 100 s.
 
         Args:
@@ -225,7 +226,7 @@ class _Stepping(sysModel.SysModel):
         self.output_msg.write(payload, CurrentSimNanos, self.moduleID)
 
 
-def test_the_flight_software_steps_at_its_own_period_and_is_recorded_at_its_instant():
+def test_the_flight_software_steps_at_its_own_period_and_is_recorded_at_its_instant() -> None:
     """The module runs at whole seconds only, and is recorded from its own instant at every step.
 
     It reads the IMU output of that instant, and each recorded value is the one it wrote at that
@@ -241,7 +242,7 @@ def test_the_flight_software_steps_at_its_own_period_and_is_recorded_at_its_inst
     assert np.array_equal(datasets["fsw/time_tag"][0], t_s + 100.0)
 
 
-def test_the_sensors_sample_at_the_flight_software_period_not_the_step():
+def test_the_sensors_sample_at_the_flight_software_period_not_the_step() -> None:
     """At a 2 s flight-software period and 1 s recording, the dynamics steps 1 s and the IMU 2 s.
 
     The flight software reads the IMU output written at its own instant, and the IMU output
@@ -275,7 +276,7 @@ class _Marker(sysModel.SysModel):
         super().__init__()
         self.name, self.order, self.period_s = name, order, period_s
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Note the call.
 
         Args:
@@ -284,7 +285,7 @@ class _Marker(sysModel.SysModel):
         self.order.append((CurrentSimNanos, self.name))
 
 
-def test_the_ground_runs_after_the_flight_software_at_every_shared_instant():
+def test_the_ground_runs_after_the_flight_software_at_every_shared_instant() -> None:
     """The ground, in its own process, is called after the flight software at each instant."""
     order: list[tuple[int, str]] = []
     scenario = Leo500(ImuSpacecraft())
@@ -297,7 +298,7 @@ def test_the_ground_runs_after_the_flight_software_at_every_shared_instant():
     assert order == [(k * 1_000_000_000, name) for k in range(4) for name in ("fsw", "ground")]
 
 
-def test_the_ground_runs_at_its_own_period_in_a_process_of_its_own():
+def test_the_ground_runs_at_its_own_period_in_a_process_of_its_own() -> None:
     """A 2 s ground is called every 2 s while the 1 s flight software runs every second."""
     order: list[tuple[int, str]] = []
     scenario = Leo500(ImuSpacecraft())
@@ -328,7 +329,7 @@ class _Stopping(_Marker):
         super().__init__("ground", order)
         self.scenario, self.at_ns = scenario, at_ns
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Note the call, and stop the ground's task at `at_ns`.
 
         Args:
@@ -339,7 +340,7 @@ class _Stopping(_Marker):
             self.scenario.stop_ground()
 
 
-def test_a_ground_that_stops_is_not_called_again_while_the_flight_software_runs_on():
+def test_a_ground_that_stops_is_not_called_again_while_the_flight_software_runs_on() -> None:
     """After `stop_ground` at t = 1 s, the ground is never called again; the run goes on."""
     order: list[tuple[int, str]] = []
     scenario = Leo500(ImuSpacecraft())
@@ -352,7 +353,7 @@ def test_a_ground_that_stops_is_not_called_again_while_the_flight_software_runs_
 class _StoppingThenRaising(_Stopping):
     """A ground that stops its own task at its call at a given time, then raises."""
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Stop the ground's task at `at_ns`, then raise there.
 
         Args:
@@ -366,7 +367,7 @@ class _StoppingThenRaising(_Stopping):
             raise RuntimeError("the ground fails")
 
 
-def test_a_scenario_keeps_no_ground_once_its_run_returns():
+def test_a_scenario_keeps_no_ground_once_its_run_returns() -> None:
     """With the scenario alive, a ground that holds the scenario is freed when `run` returns."""
     order: list[tuple[int, str]] = []
     scenario = Leo500(ImuSpacecraft())
@@ -379,7 +380,7 @@ def test_a_scenario_keeps_no_ground_once_its_run_returns():
     assert kept() is None, "the scenario still reaches its ground after `run` returned"
 
 
-def test_a_scenario_keeps_no_ground_once_its_run_raises():
+def test_a_scenario_keeps_no_ground_once_its_run_raises() -> None:
     """With the scenario alive, a ground that holds the scenario is freed when `run` raises."""
     order: list[tuple[int, str]] = []
     scenario = Leo500(ImuSpacecraft())
@@ -403,13 +404,13 @@ class _Exact(ImuSpacecraft):
         accel_noise_density_m_s2_rthz: Accelerometer white-noise density, in m/s^2/sqrt(Hz).
     """
 
-    gyro_bias_P_rad_s = (0.0, 0.0, 0.0)
-    accel_bias_P_m_s2 = (0.0, 0.0, 0.0)
+    gyro_bias_P_rad_s = (0.0, 0.0, 0.0)  # noqa: N815 -- public frame-suffix name
+    accel_bias_P_m_s2 = (0.0, 0.0, 0.0)  # noqa: N815 -- public frame-suffix name
     gyro_noise_density_rad_s_rthz = 0.0
     accel_noise_density_m_s2_rthz = 0.0
 
 
-def test_the_sensors_sample_the_state_the_dynamics_has_just_reached():
+def test_the_sensors_sample_the_state_the_dynamics_has_just_reached() -> None:
     """At each instant the dynamics steps first, so the gyro reads that instant's body rate.
 
     The tumbling body's rate changes every step, so a sensor sampling before the dynamics would
@@ -423,7 +424,7 @@ def test_the_sensors_sample_the_state_the_dynamics_has_just_reached():
     assert np.array_equal(datasets["imu/gyro_P"][0][1:], omega[1:])
 
 
-def test_a_tick_of_the_host_makes_no_native_allocation(tmp_path: Path, commanding: type):
+def test_a_tick_of_the_host_makes_no_native_allocation(tmp_path: Path, commanding: type) -> None:
     """Basilisk's call into `FswHost` and back, with a build commanding nothing, allocates nothing per tick.
 
     Args:
@@ -471,7 +472,7 @@ class _Remembering(sysModel.SysModel):
         self._local = threading.local()
         self._context: contextvars.ContextVar[int] = contextvars.ContextVar(f"context_{id(self)}")
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Record the thread-local and the context value, then set both to this step's time.
 
         Args:
@@ -483,7 +484,7 @@ class _Remembering(sysModel.SysModel):
         self._context.set(CurrentSimNanos)
 
 
-def test_the_python_modules_of_a_run_share_one_thread_state_for_the_run():
+def test_the_python_modules_of_a_run_share_one_thread_state_for_the_run() -> None:
     """A thread-local or context value the flight software or the ground sets at one step is still set at its next.
 
     That holds at the final instant too, for the ground, the last module to run there.
@@ -524,7 +525,7 @@ def _thread_states() -> int:
 
 
 @pytest.mark.usefixtures("flown_once")
-def test_a_run_that_returns_leaves_no_thread_state_behind():
+def test_a_run_that_returns_leaves_no_thread_state_behind() -> None:
     """The thread state a run holds on Basilisk's thread is given back by the time the run returns."""
     before = _thread_states()
 
@@ -546,7 +547,7 @@ class _Raising(_Remembering):
 
     marker: weakref.ref
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Raise at 1 s.
 
         Args:
@@ -562,7 +563,7 @@ class _Raising(_Remembering):
 
 
 @pytest.mark.usefixtures("flown_once")
-def test_a_run_that_raises_clears_the_thread_state_it_held_and_leaves_it_behind():
+def test_a_run_that_raises_clears_the_thread_state_it_held_and_leaves_it_behind() -> None:
     """A run whose flight software raises keeps nothing of the failed call, and one cleared thread state.
 
     The thread state still held the failed call's error, and so its frame and the marker in it, until the
@@ -581,7 +582,7 @@ def test_a_run_that_raises_clears_the_thread_state_it_held_and_leaves_it_behind(
 class _RaisingAtReset(_Remembering):
     """A Python ground that raises at reset, before the run's thread state is taken."""
 
-    def Reset(self, CurrentSimNanos: int) -> None:
+    def Reset(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Raise.
 
         Args:
@@ -594,7 +595,7 @@ class _RaisingAtReset(_Remembering):
 
 
 @pytest.mark.usefixtures("flown_once")
-def test_a_run_whose_ground_raises_at_reset_leaves_no_thread_state_behind():
+def test_a_run_whose_ground_raises_at_reset_leaves_no_thread_state_behind() -> None:
     """A module raising at reset raises before the hold, which resets last, takes a thread state."""
     before = _thread_states()
 
@@ -604,7 +605,7 @@ def test_a_run_whose_ground_raises_at_reset_leaves_no_thread_state_behind():
     assert _thread_states() == before, "a run that raised at reset left a thread state behind"
 
 
-def test_the_thread_state_is_held_at_the_lowest_priority_of_the_run():
+def test_the_thread_state_is_held_at_the_lowest_priority_of_the_run() -> None:
     """The hold's process ranks below every other process of a run, the ground's included, and not below -1.
 
     The floor is checked before the run, since a run whose hold is below -1 never returns.
@@ -621,7 +622,7 @@ def test_the_thread_state_is_held_at_the_lowest_priority_of_the_run():
     assert hold < min(priorities.values()), f"the hold at {hold} is not below {priorities}"
 
 
-def test_a_run_of_no_duration_holds_no_thread_state():
+def test_a_run_of_no_duration_holds_no_thread_state() -> None:
     """A run of 0 s, whose stop time no task period could reach, has no thread-state process."""
     scenario = Leo500(ImuSpacecraft())
     simulation = scenario._simulation
@@ -632,7 +633,7 @@ def test_a_run_of_no_duration_holds_no_thread_state():
     assert "thread_state_process" not in names, f"a run of no duration made a thread-state process: {names}"
 
 
-def test_the_thread_state_is_given_back_only_on_the_thread_that_took_it():
+def test_the_thread_state_is_given_back_only_on_the_thread_that_took_it() -> None:
     """Giving the held thread state back on another thread than the one that took it raises."""
     hold = ThreadStateHold()
     taken = threading.Thread(target=hold.Reset, args=(0,))
@@ -643,7 +644,7 @@ def test_the_thread_state_is_given_back_only_on_the_thread_that_took_it():
         hold.UpdateState(0)
 
 
-def test_the_thread_state_is_given_back_once_at_the_stop_time(monkeypatch: pytest.MonkeyPatch):
+def test_the_thread_state_is_given_back_once_at_the_stop_time(monkeypatch: pytest.MonkeyPatch) -> None:
     """The hold's task fires once, at the run's final instant.
 
     Args:
@@ -654,7 +655,7 @@ def test_the_thread_state_is_given_back_once_at_the_stop_time(monkeypatch: pytes
     class _Counting(ThreadStateHold):
         """The hold, noting the time of each call to its `UpdateState`."""
 
-        def UpdateState(self, CurrentSimNanos: int) -> None:
+        def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
             """Note the call's time, then give the thread state back.
 
             Args:
@@ -670,7 +671,7 @@ def test_the_thread_state_is_given_back_once_at_the_stop_time(monkeypatch: pytes
     assert calls == [3_000_000_000], f"the hold was called at {calls}"
 
 
-def test_a_run_records_each_message_once():
+def test_a_run_records_each_message_once() -> None:
     """The spacecraft's state message, the IMU's and the flight software's take one recorder each.
 
     The vehicle's `recorded_fields()` reads several fields of the first two.
@@ -686,7 +687,7 @@ def test_a_run_records_each_message_once():
     assert len(recorders) == 3, f"the record task holds {len(recorders)} recorders, not 3"
 
 
-def test_a_message_reached_twice_takes_one_recorder_and_two_messages_of_a_type_two():
+def test_a_message_reached_twice_takes_one_recorder_and_two_messages_of_a_type_two() -> None:
     """Fields of one message share its recorder however it was reached; another message has its own."""
     first, second = ImuSpacecraft(), ImuSpacecraft()
     fields = {
@@ -701,7 +702,7 @@ def test_a_message_reached_twice_takes_one_recorder_and_two_messages_of_a_type_t
     assert recorders["position"] is not recorders["other"], "two messages of one type took one recorder"
 
 
-def test_each_field_read_from_a_shared_recorder_is_its_own():
+def test_each_field_read_from_a_shared_recorder_is_its_own() -> None:
     """Each field recorded from a message several fields share holds that field of the message.
 
     At the final instant, each dataset's last row is its own field of the message's last payload; the

@@ -11,8 +11,9 @@ import functools
 import importlib.util
 import json
 import operator
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol, SupportsInt, cast
 
 import Basilisk
 from Basilisk.simulation import spacecraft  # loads the libdynamicsLib.so the library links
@@ -20,7 +21,29 @@ from Basilisk.simulation import spacecraft  # loads the libdynamicsLib.so the li
 __all__ = ["Tableau", "install", "integrates_here"]
 
 
-def _recorded(abi: Any, name: str) -> Any:
+class _Addressed(Protocol):
+    """A SWIG proxy, which holds the address of its C++ object as `this`, an attribute the generated class does not declare.
+
+    Attributes:
+        this: The address.
+    """
+
+    this: SupportsInt
+
+
+def _address(craft: spacecraft.Spacecraft) -> int:
+    """The address of the C++ object a Basilisk spacecraft stands for.
+
+    Args:
+        craft: The Basilisk `Spacecraft`.
+
+    Returns:
+        The address.
+    """
+    return int(cast("_Addressed", craft).this)
+
+
+def _recorded(abi: Mapping[str, object], name: str) -> object:
     """The build fact Basilisk records under a dotted key, or None when it records none.
 
     Args:
@@ -108,7 +131,7 @@ class Tableau:
                 raise ValueError(f"row {i} of a is not {stages} long and zero from column {i} on: {self}")
 
 
-def install(craft: Any, tableau: Tableau) -> None:
+def install(craft: spacecraft.Spacecraft, tableau: Tableau) -> None:
     """Give a Basilisk spacecraft the compiled integrator of `tableau`, which the spacecraft owns.
 
     Args:
@@ -118,7 +141,7 @@ def install(craft: Any, tableau: Tableau) -> None:
     Raises:
         TypeError: `craft` is not a Basilisk `Spacecraft`.
         RuntimeError: The spacecraft did not take the integrator, as one whose integration is synced to
-            another's does not, or it could not be built.
+            another's does not.
     """
     if not isinstance(craft, spacecraft.Spacecraft):
         raise TypeError(f"the compiled integrator takes a Basilisk Spacecraft, not {type(craft).__name__}")
@@ -126,11 +149,11 @@ def install(craft: Any, tableau: Tableau) -> None:
     a = (ctypes.c_double * (stages * stages))(*(x for row in tableau.a for x in row))
     b = (ctypes.c_double * stages)(*tableau.b)
     c = (ctypes.c_double * stages)(*tableau.c)
-    if not _LIBRARY.wd_install_runge_kutta(int(craft.this), stages, a, b, c):
+    if not _LIBRARY.wd_install_runge_kutta(_address(craft), stages, a, b, c):
         raise RuntimeError(f"spacecraft {craft.ModelTag!r} did not take the compiled integrator")
 
 
-def integrates_here(craft: Any) -> bool:
+def integrates_here(craft: spacecraft.Spacecraft) -> bool:
     """Whether a Basilisk spacecraft integrates with the compiled integrator.
 
     Args:
@@ -144,4 +167,4 @@ def integrates_here(craft: Any) -> bool:
     """
     if not isinstance(craft, spacecraft.Spacecraft):
         raise TypeError(f"the compiled integrator takes a Basilisk Spacecraft, not {type(craft).__name__}")
-    return _LIBRARY.wd_integrates_here(int(craft.this))
+    return _LIBRARY.wd_integrates_here(_address(craft))

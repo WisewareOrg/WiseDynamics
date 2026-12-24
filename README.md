@@ -74,3 +74,12 @@ commit.
 Locally, run `uv run --locked wise-ci` and `uv run pytest`. The type check resolves the `notebook` extra
 through the `dev` group, so no extra flag is needed.
 `uv sync` compiles the integrator in `native/`, so it needs a C++17 compiler on `PATH`.
+
+`.python-version` states the one interpreter every run uses, the floor `requires-python` names. `wise-ci.toml`
+holds what the checks read: the `[cpp]` keys. `test` is the measured run of the C++ check: it builds the
+integrator with the sanitizers and coverage counters (`-C cmake.define.WD_MEASURED=ON` lets the build keep the
+environment's flags, which a normal build never does) in a throwaway environment, and runs the unit, integration and
+contract tests that load it. The bit-identical runs against Basilisk's integrator, the fidelity budget and the
+memory-profiling tests are left out of it: the first two are parity runs and the memory profiler cannot count
+allocations under the sanitizers. `compile-commands` is the database that build leaves in `build/`. `flight` names a
+directory holding no C or C++, since the integrator is not flight code built on F Prime.

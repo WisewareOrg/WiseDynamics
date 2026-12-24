@@ -5,14 +5,14 @@ The wheel is Basilisk's `reactionWheelStateEffector` holding one Honeywell HR16 
 """
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Unpack
 
 import numpy as np
 from Basilisk.architecture import messaging
 from Basilisk.simulation import reactionWheelStateEffector
 from Basilisk.utilities import macros, simIncludeRW
 
-from wise_dynamics.basilisk.vehicles.imu_spacecraft import ImuSpacecraft, Vector3
+from wise_dynamics.basilisk.vehicles.imu_spacecraft import ImuSpacecraft, ImuSpacecraftKeywords, Vector3
 
 __all__ = ["ImuWheelSpacecraft"]
 
@@ -35,17 +35,17 @@ class ImuWheelSpacecraft(ImuSpacecraft):
         wheel_speed_rad_s: Nominal initial speed of the wheel relative to the hub, in rad/s.
     """
 
-    wheel_spin_axis_B: Vector3 = (0.0, 0.0, 1.0)
-    wheel_max_momentum_N_m_s: float = 50.0
+    wheel_spin_axis_B: Vector3 = (0.0, 0.0, 1.0)  # noqa: N815 -- public frame-suffix name
+    wheel_max_momentum_N_m_s: float = 50.0  # noqa: N815 -- public frame-suffix name
     wheel_speed_rad_s: float = 0.0
 
     def __init__(
         self,
         *,
-        wheel_spin_axis_B: Vector3 | None = None,
-        wheel_max_momentum_N_m_s: float | None = None,
+        wheel_spin_axis_B: Vector3 | None = None,  # noqa: N803 -- public frame-suffix name
+        wheel_max_momentum_N_m_s: float | None = None,  # noqa: N803 -- public frame-suffix name
         wheel_speed_rad_s: float | None = None,
-        **imu_spacecraft: Any,
+        **imu_spacecraft: Unpack[ImuSpacecraftKeywords],
     ) -> None:
         """Build the hub and the IMU as `ImuSpacecraft` does, then the wheel and its command.
 

@@ -175,7 +175,7 @@ def _added(per_layer: dict[str, dict[str, float]], layer: str) -> tuple[dict[str
 
 
 @pytest.mark.parametrize("layer", LAYERS)
-def test_each_layer_adds_exactly_its_allocation_budget(layer: str, per_layer: dict[str, dict[str, float]]):
+def test_each_layer_adds_exactly_its_allocation_budget(layer: str, per_layer: dict[str, dict[str, float]]) -> None:
     """The layer's C++ functions add exactly their budget, and its C functions add nothing.
 
     Args:
