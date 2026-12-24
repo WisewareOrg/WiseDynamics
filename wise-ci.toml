@@ -1,0 +1,3 @@
+[cpp]
+test = ["true"]
+compile-commands = ["build/compile_commands.json"]
