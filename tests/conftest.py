@@ -1,17 +1,60 @@
 """Enables pytest's own `pytester` fixture and shares test-only fixtures."""
 
+import functools
 import importlib
 import sys
 import textwrap
+import threading
 import types
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
 import pytest
-from Basilisk.architecture import messaging
+from Basilisk.architecture import messaging, sysModel
+
+from wise_dynamics.basilisk import FswHost
+from wise_dynamics.basilisk._thread_state import ThreadStateHold
 
 pytest_plugins = ["pytester"]
+
+
+def _traced_on_entry[M: sysModel.SysModel](reset: Callable[[M, int], None]) -> Callable[[M, int], None]:
+    """Wrap a module's `Reset` so the thread Basilisk runs it on has the tracer of the run's coverage measurement.
+
+    Basilisk runs a simulation on a thread it starts itself, which coverage.py's tracer is not installed on, so
+    the Python a simulation calls back into would count as unreached whatever the tests assert about it.
+
+    Args:
+        reset: The module's `Reset`.
+
+    Returns:
+        `reset`, called after the thread's trace function is set to `threading`'s, which is `None` when nothing traces.
+    """
+
+    @functools.wraps(reset)
+    def traced(module: M, CurrentSimNanos: int) -> None:  # noqa: N803 -- the keyword Basilisk's SysModel.Reset names
+        """Install the trace function, then reset the module.
+
+        Args:
+            module: The module being reset.
+            CurrentSimNanos: The reset time, in nanoseconds.
+        """
+        sys.settrace(threading.gettrace())
+        reset(module, CurrentSimNanos)
+
+    return traced
+
+
+@pytest.fixture(autouse=True)
+def _trace_the_simulation_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the coverage measurement see the Python a simulation's own thread calls.
+
+    Args:
+        monkeypatch: Wraps the `Reset` of each module Basilisk calls first on that thread.
+    """
+    for module in (ThreadStateHold, FswHost):
+        monkeypatch.setattr(module, "Reset", _traced_on_entry(module.Reset))
 
 
 @pytest.fixture

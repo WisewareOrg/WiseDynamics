@@ -37,7 +37,6 @@ class FswBuild(Protocol):
             message type the role's writer carries. A role absent from a tick keeps its last
             command, since its message keeps its last payload.
         """
-        ...
 
 
 class FswHost(sysModel.SysModel):

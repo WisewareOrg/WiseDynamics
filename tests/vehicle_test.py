@@ -6,7 +6,7 @@ import h5py
 import numpy as np
 import pytest
 
-from wise_dynamics.basilisk import ImuSpacecraft
+from wise_dynamics.basilisk import ImuSpacecraft, Vehicle
 
 
 def test_datasets_and_attrs_round_trip_as_float64_with_units(tmp_path: Path) -> None:
@@ -33,6 +33,16 @@ def test_datasets_and_attrs_round_trip_as_float64_with_units(tmp_path: Path) -> 
         assert written["truth/r_N"].attrs["units"] == "m"
         assert written.attrs["case"] == 0
         assert np.array_equal(written.attrs["draw_gyro_bias_P_rad_s"], [0.1, 0.2, -0.3])
+
+
+def test_the_default_finish_returns_the_captured_datasets_as_they_are() -> None:
+    """`Vehicle.finish`, which a vehicle overrides to change what the recorders captured, changes nothing."""
+    captured = {"t_s": (np.arange(3), "s")}
+
+    finished = Vehicle.finish(ImuSpacecraft(), captured)
+
+    assert finished == captured
+    assert finished is not captured, "finish returned the mapping it was given"
 
 
 def test_a_run_file_is_written_once(tmp_path: Path) -> None:

@@ -376,7 +376,7 @@ def test_recorded_tests_lists_each_tests_folder_with_its_recorded_node_path(
     """A session the plugin wrote lists exactly its tests' folders with the node paths recorded.
 
     One test is a plain function in a subdirectory, one a method of a class; a folder without
-    results beside them is not listed.
+    results beside them is not listed, and neither is one whose record names no test.
 
     Args:
         pytester: pytest's own fixture for running a test session in a subprocess.
@@ -391,6 +391,8 @@ def test_recorded_tests_lists_each_tests_folder_with_its_recorded_node_path(
     )
     pytester.runpytest_subprocess(*FULL, *SERIAL).assert_outcomes(passed=2)
     (session / "test_a" / "stray").mkdir()
+    (session / "test_a" / "unnamed").mkdir()
+    (session / "test_a" / "unnamed" / _sessions().PLANNED).write_text(json.dumps({"runs": 1}))
 
     folders = _sessions().recorded_tests(session)
 
@@ -761,3 +763,17 @@ def test_current_session_with_an_invalid_pointer_name_raises_runtime_error_with_
 
     assert not isinstance(raised.value, _sessions().NoSessionError)
     assert "bad/name" in str(raised.value)
+
+
+def test_a_worker_that_dies_in_a_test_that_is_not_a_case_leaves_no_record(pytester: pytest.Pytester) -> None:
+    """A crash outside any case, whose node id names no case number, writes no crash record.
+
+    Args:
+        pytester: pytest's own fixture for running a test session in a subprocess.
+    """
+    session = _point(pytester, SESSION + "\n")
+    pytester.makepyfile(test_plain="import os\n\n\ndef test_plain():\n    os.abort()\n")
+
+    pytester.runpytest_subprocess(*FULL, "-n", "2").assert_outcomes(failed=1)
+
+    assert not list(session.rglob("*.crash.json"))

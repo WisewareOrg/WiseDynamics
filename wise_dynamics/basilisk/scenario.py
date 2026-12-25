@@ -1,6 +1,7 @@
 """The Basilisk plumbing every scenario runs on: one simulation, run once and recorded."""
 
 import functools
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
@@ -124,7 +125,7 @@ def _recorders(fields: Mapping[str, tuple[Any, str, str]], step_ns: int) -> dict
     return recorders
 
 
-class Scenario:
+class Scenario(ABC):
     """Builds a Basilisk simulation from what a subclass sets up, runs it once and records it.
 
     A scenario flies the vehicle it is given and knows nothing of its class. A subclass's
@@ -156,6 +157,7 @@ class Scenario:
         self._simulation = SimulationBaseClass.SimBaseClass()
         self._executed = False
 
+    @abstractmethod
     def disperse(self, rng: np.random.Generator) -> dict[str, np.ndarray]:
         """Draw this scenario's initial conditions from `rng` and apply them.
 
@@ -164,11 +166,7 @@ class Scenario:
 
         Returns:
             What was drawn, name to value.
-
-        Raises:
-            NotImplementedError: Always: a subclass provides it.
         """
-        raise NotImplementedError
 
     def disperse_case(self, seed: np.random.SeedSequence) -> None:
         """Disperse this case: the initial conditions, then the vehicle, and record what was drawn.

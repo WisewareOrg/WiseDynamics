@@ -14,6 +14,7 @@ import sys
 import textwrap
 from collections.abc import Iterator
 from pathlib import Path
+from unittest.mock import create_autospec
 
 import h5py
 import nbformat
@@ -454,6 +455,30 @@ def test_a_notebook_with_nothing_to_mark_is_not_rewritten(
 
     assert (tmp_path / "ran").read_text() == "ran"
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
+
+
+def test_the_progress_total_is_the_collected_count_when_pytest_xdist_is_off() -> None:
+    """The meter's total is the number of items the collection finished with."""
+    progress = wd_notebook._Progress()
+    session = create_autospec(pytest.Session, instance=True)
+    session.items = [object(), object(), object()]
+
+    progress.pytest_collection_finish(session)
+
+    assert progress.total == 3
+
+
+def test_a_failed_jupytext_sync_is_raised(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The exit status of jupytext's sync is not ignored.
+
+    Args:
+        monkeypatch: Makes jupytext's command line report failure.
+        tmp_path: The test's own temporary directory.
+    """
+    monkeypatch.setattr(wd_notebook.jupytext.cli, "jupytext", lambda arguments: 1)
+
+    with pytest.raises(RuntimeError, match="jupytext could not sync"):
+        wd_notebook._sync(tmp_path / "notebook.ipynb")
 
 
 def test_a_cell_defining_no_test_is_refused(

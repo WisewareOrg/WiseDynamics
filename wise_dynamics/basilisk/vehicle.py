@@ -1,5 +1,6 @@
 """The plumbing every Basilisk vehicle shares: the run file it writes."""
 
+from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from os import PathLike
 from pathlib import Path
@@ -11,7 +12,7 @@ import numpy as np
 __all__ = ["Vehicle"]
 
 
-class Vehicle:
+class Vehicle(ABC):
     """The plumbing every vehicle shares: writing its run file.
 
     A subclass builds its Basilisk objects and provides `models()`, the propagated modules a
@@ -29,6 +30,7 @@ class Vehicle:
 
     spacecraft: Any
 
+    @abstractmethod
     def disperse(self, rng: np.random.Generator, *, noise_seed: int) -> dict[str, np.ndarray]:
         """Draw this vehicle's dispersion from `rng`, apply it to this vehicle and seed its sensor noise.
 
@@ -38,23 +40,17 @@ class Vehicle:
 
         Returns:
             What was drawn, name to value.
-
-        Raises:
-            NotImplementedError: Always: a subclass provides it.
         """
-        raise NotImplementedError
 
+    @abstractmethod
     def models(self) -> list[Any]:
         """List the vehicle's propagated Basilisk modules in task order.
 
         Returns:
             The modules a scenario steps with the dynamics.
-
-        Raises:
-            NotImplementedError: Always: a subclass provides it.
         """
-        raise NotImplementedError
 
+    @abstractmethod
     def sensor_models(self, sample_period_s: float) -> list[Any]:
         """Set each sensor's per-sample noise for its sample period, and list the sensors.
 
@@ -63,33 +59,23 @@ class Vehicle:
 
         Returns:
             The sensors a scenario samples at that period.
-
-        Raises:
-            NotImplementedError: Always: a subclass provides it.
         """
-        raise NotImplementedError
 
+    @abstractmethod
     def readers(self) -> dict[str, Any]:
         """Build the vehicle's sensor readers.
 
         Returns:
             Role to the Basilisk message reader subscribed to that sensor's output.
-
-        Raises:
-            NotImplementedError: Always: a subclass provides it.
         """
-        raise NotImplementedError
 
+    @abstractmethod
     def recorded_fields(self) -> dict[str, tuple[Any, str, str]]:
         """Declare what the vehicle records.
 
         Returns:
             Run-file dataset path to the `(message, field, units)` it records.
-
-        Raises:
-            NotImplementedError: Always: a subclass provides it.
         """
-        raise NotImplementedError
 
     def writers(self) -> dict[str, Any]:
         """The vehicle's actuator inputs by role: by default it has none.

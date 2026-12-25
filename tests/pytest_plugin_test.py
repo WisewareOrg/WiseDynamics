@@ -751,6 +751,7 @@ def _bad_mark_session(pytester: pytest.Pytester, mark: str, *args: str) -> pytes
     ("mark", "name"),
     [
         ('sim_scenario("bogus")', "sim_scenario"),
+        ("sim_scenario(3)", "sim_scenario"),
         ("sim_runs(0)", "sim_runs"),
         ("sim_runs(True)", "sim_runs"),
         ("sim_duration_s(0)", "sim_duration_s"),
@@ -775,7 +776,7 @@ def test_a_bad_mark_fails_collection_naming_the_test_and_the_mark(
     """
     result = _bad_mark_session(pytester, mark)
     result.stdout.fnmatch_lines([f"*.py::test_case: {name}: *"])
-    if name == "sim_scenario":
+    if mark == 'sim_scenario("bogus")':
         known = ", ".join(sorted(SCENARIOS))
         result.stdout.fnmatch_lines([f"*unknown scenario 'bogus'; known scenarios: {known}"])
     assert not list(pytester.path.rglob("run_*.h5"))
