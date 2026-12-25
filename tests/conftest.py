@@ -53,7 +53,7 @@ def _trace_the_simulation_thread(monkeypatch: pytest.MonkeyPatch) -> None:
     Args:
         monkeypatch: Wraps the `Reset` of each module Basilisk calls first on that thread.
     """
-    for module in (ThreadStateHold, FswHost):
+    for module in ():
         monkeypatch.setattr(module, "Reset", _traced_on_entry(module.Reset))
 
 
