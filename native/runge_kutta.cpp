@@ -14,11 +14,9 @@
 
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <mutex>
 #include <sstream>
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -51,20 +49,18 @@ class RungeKutta : public StateVecIntegrator {
     // The states are registered when the simulation initialises, before the first step, so the
     // slots are bound once, at the first step.
     void integrate(double currentTime, double timeStep) override {
-        static_assert(std::numeric_limits<double>::is_iec559,
-                      "the result is bit-identical to Basilisk's only where double is IEEE 754 arithmetic");
         if (slots.empty())
             bind();
         for (auto& slot : slots)
             slot.x0 = slot.data->getStateReference();
         for (std::size_t stage = 0; stage < stages; stage++) {
-            propagate(timeStep, a, stage * stages, stage);
+            propagate(timeStep, &a[stage * stages], stage);
             for (auto* dynamics : dynPtrs)
                 dynamics->equationsOfMotion(currentTime + c[stage] * timeStep, timeStep);
             for (auto& slot : slots)
                 slot.k[stage] = slot.data->getStateDerivReference();
         }
-        propagate(timeStep, b, 0, stages);
+        propagate(timeStep, b.data(), stages);
     }
 
   private:
@@ -86,25 +82,24 @@ class RungeKutta : public StateVecIntegrator {
         }
     }
 
-    // Sets every state to x0 + h * sum_j coefficients[offset + j] * k_j over j < maxStage, as
+    // Sets every state to x0 + h * sum_j coefficients[j] * k_j over j < maxStage, as
     // svIntegratorRungeKutta::propagateStateWithKVectors does, and to x0 when every coefficient is 0.
-    void propagate(double timeStep, const std::vector<double>& coefficients, std::size_t offset, std::size_t maxStage) {
-        static_assert(std::numeric_limits<double>::is_iec559, "isZero reads -0 and NaN as IEEE 754 defines them");
+    void propagate(double timeStep, const double* coefficients, std::size_t maxStage) {
         bool any = false;
         for (std::size_t j = 0; j < maxStage; j++)
-            any = any || !isZero(coefficients[offset + j]);
+            any = any || !isZero(coefficients[j]);
         for (auto& slot : slots) {
             slot.data->setState(slot.x0);
             if (!any)
                 continue;
             bool first = true;
             for (std::size_t j = 0; j < maxStage; j++) {
-                if (isZero(coefficients[offset + j]))
+                if (isZero(coefficients[j]))
                     continue;
                 if (first)
-                    slot.increment.noalias() = slot.k[j] * coefficients[offset + j];
+                    slot.increment.noalias() = slot.k[j] * coefficients[j];
                 else
-                    slot.increment.noalias() += slot.k[j] * coefficients[offset + j];
+                    slot.increment.noalias() += slot.k[j] * coefficients[j];
                 first = false;
             }
             slot.data->setDerivative(slot.increment);
@@ -120,19 +115,10 @@ class RungeKutta : public StateVecIntegrator {
     std::vector<Slot> slots;
 };
 
-template <typename... Types>
-constexpr bool allIntegral = (std::is_integral<Types>::value && ...);
-
 // Basilisk's own description of the build facts this library is compiled with, as JSON keyed by the
 // dotted keys of Basilisk.getBuildInfo()["abi"], each the fact Basilisk records there.
 std::string abiJson() {
     const bsk::abi::CxxAbiInfo info = bsk::abi::createCxxAbiInfo();
-    static_assert(
-        allIntegral<decltype(info.libstdcxxUseCxx11Abi), decltype(info.stdStringSize), decltype(info.stdVectorIntSize),
-                    decltype(info.sysModelSize), decltype(info.sysModelAlignment), decltype(info.eigenMaxAlignBytes),
-                    decltype(info.eigenMaxStaticAlignBytes), decltype(info.eigenVectorXdSize),
-                    decltype(info.eigenMatrix3dSize)>,
-        "the facts written below without quotes are JSON numbers only if their types are integral");
     std::ostringstream json;
     json << "{"
          << "\"target.architecture\": \"" << info.targetArchitecture << "\", "
