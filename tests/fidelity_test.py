@@ -1,6 +1,6 @@
 """Each fidelity's truth stays within its budget of `hi` over one orbit of every scenario.
 
-`BUDGET_M` bounds the truth position's distance from `hi`'s at every recorded instant. A stand-in
+`BUDGET_M` bounds the truth position's distance from `hi`'s at every recorded instant. A mock of
 flight software at 1 Hz sets the step to 1 s, the largest any fidelity takes.
 """
 
@@ -9,7 +9,7 @@ import functools
 import numpy as np
 import pytest
 
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios import SCENARIOS
 

@@ -65,6 +65,9 @@ wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "ab42f9f924600
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "unmeasured: left out of the measured run, whose sanitizers and coverage counters change what it asserts (the parity and native-allocation tests)",
+]
 # An editable install's import hook is imported before pytest, which can then not rewrite it.
 filterwarnings = [
     "ignore:Module already imported so cannot be rewritten. _editable_skbc_wise_dynamics:pytest.PytestAssertRewriteWarning",

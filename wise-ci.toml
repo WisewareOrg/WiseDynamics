@@ -2,7 +2,7 @@
 test = [
     "env", "UV_PROJECT_ENVIRONMENT=.cache/measured-venv",
     "uv", "run", "--locked", "-C", "cmake.define.WD_MEASURED=ON", "--reinstall-package", "wise-dynamics",
-    "pytest", "-p", "no:cacheprovider", "-k", "not bit_identical and not no_native_allocation",
+    "pytest", "-p", "no:cacheprovider", "-m", "not unmeasured",
     "tests/runge_kutta_test.py", "tests/scenario_test.py", "tests/scenarios_test.py", "tests/vehicle_test.py",
     "tests/vehicles_test.py", "tests/leo400_test.py", "tests/leo500_test.py", "tests/fsw_host_test.py",
     "tests/imu_spacecraft_test.py", "tests/imu_wheel_spacecraft_test.py",

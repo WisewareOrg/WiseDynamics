@@ -22,7 +22,7 @@ from tests.allocations import (
     assert_no_native_allocations_per_tick,
     native_allocations_by_function,
 )
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 

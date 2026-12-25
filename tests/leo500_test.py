@@ -8,7 +8,7 @@ import pytest
 from Basilisk.utilities import orbitalMotion
 from scipy.spatial.transform import Rotation
 
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 

@@ -1064,7 +1064,7 @@ def _make_repository(directory: Path, dirty: bool = False) -> str:
 def _provenance_session(pytester: pytest.Pytester, direct_url: dict | None, *args: str) -> pytest.RunResult:
     """Run the one-case scenario with the install's `direct_url.json` replaced by `direct_url`.
 
-    The plugin's `distribution` lookup returns a stand-in whose `read_text("direct_url.json")` is
+    The plugin's `distribution` lookup returns a mock whose `read_text("direct_url.json")` is
     the JSON, or `None` for an install that wrote none.
 
     Args:

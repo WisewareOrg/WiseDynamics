@@ -7,7 +7,7 @@ A warm Leo500 case of the IMU spacecraft is built up one layer at a time, every 
    software of Basilisk's own C++, so nothing crosses into Python;
 2. `sensors`: the vehicle's sensor models at the flight-software period;
 3. `recorders`: every field the vehicle records;
-4. `host`: `FswHost` ticking a stub build that commands nothing, in place of the C++ flight software.
+4. `host`: `FswHost` ticking a mock build that commands nothing, in place of the C++ flight software.
 
 Each layer's budget is what it adds to the layer before it, as `native_allocations_by_function` charges
 the allocations to functions, in two parts. Every function whose name is qualified with `::` (C++, such
@@ -29,7 +29,7 @@ import numpy as np
 import pytest
 
 from tests.allocations import native_allocations_by_function
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
@@ -84,7 +84,7 @@ class _Stripped(ImuSpacecraft):
     """The IMU spacecraft recording its attitude only, and with no sensors.
 
     Attributes:
-        sensing: Whether the stand-in keeps its sensors.
+        sensing: Whether the mock keeps its sensors.
     """
 
     sensing = False
@@ -96,7 +96,7 @@ class _Stripped(ImuSpacecraft):
             sample_period_s: The period the sensors sample at, in seconds.
 
         Returns:
-            The vehicle's sensors when the stand-in keeps them, else none.
+            The vehicle's sensors when the mock keeps them, else none.
         """
         return super().sensor_models(sample_period_s) if self.sensing else []
 
@@ -110,10 +110,10 @@ class _Stripped(ImuSpacecraft):
 
 
 class _Sensing(_Stripped):
-    """The stand-in with its sensors.
+    """The mock with its sensors.
 
     Attributes:
-        sensing: Whether the stand-in keeps its sensors.
+        sensing: Whether the mock keeps its sensors.
     """
 
     sensing = True

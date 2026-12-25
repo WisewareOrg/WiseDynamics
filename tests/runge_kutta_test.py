@@ -14,7 +14,7 @@ from Basilisk.simulation import gravityEffector, svIntegrators
 from Basilisk.simulation import spacecraft as bsk_spacecraft
 
 from tests.allocations import assert_no_native_allocations_per_tick
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import FswHost, ImuSpacecraft, Vehicle, scenario
 from wise_dynamics.basilisk import _runge_kutta as runge_kutta
 from wise_dynamics.basilisk.scenarios import SCENARIOS
@@ -96,6 +96,7 @@ def _assert_bit_identical(compiled: dict, basilisk: dict) -> None:
         )
 
 
+@pytest.mark.unmeasured
 @pytest.mark.parametrize("case", [0, 1])
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 @pytest.mark.parametrize("vehicle", sorted(VEHICLES))
@@ -118,7 +119,7 @@ def test_a_run_is_bit_identical_to_one_with_basilisks_integrator(
         vehicle: The vehicle's name in `VEHICLES`.
         fidelity: The fidelity, whose compiled integrator is compared.
         case: The dispersed case.
-        commanding: The stub build class.
+        commanding: The mock build class.
         torque: Builds a wheel torque command.
         monkeypatch: Swaps Basilisk's integrator in for the fidelity's.
     """
@@ -169,6 +170,7 @@ class _WithMovingMoon(Leo500):
         self._gravity.addBodiesTo(vehicle.spacecraft)
 
 
+@pytest.mark.unmeasured
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(
     fidelity: str, monkeypatch: pytest.MonkeyPatch
@@ -202,6 +204,7 @@ def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(
     _assert_bit_identical(compiled, basilisk)
 
 
+@pytest.mark.unmeasured
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 @pytest.mark.parametrize("vehicle", sorted(VEHICLES))
 def test_a_step_of_the_compiled_integrator_makes_no_native_allocation(
@@ -213,7 +216,7 @@ def test_a_step_of_the_compiled_integrator_makes_no_native_allocation(
         vehicle: The vehicle's name in `VEHICLES`.
         fidelity: The fidelity, whose compiled integrator is held.
         tmp_path: The test's own temporary directory.
-        commanding: The stub build class.
+        commanding: The mock build class.
     """
 
     def fly(ticks: int) -> int:

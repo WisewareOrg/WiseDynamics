@@ -35,6 +35,12 @@ def test_datasets_and_attrs_round_trip_as_float64_with_units(tmp_path: Path) -> 
         assert np.array_equal(written.attrs["draw_gyro_bias_P_rad_s"], [0.1, 0.2, -0.3])
 
 
+def test_the_vehicle_base_class_cannot_be_built() -> None:
+    """`Vehicle` itself is abstract: building it raises, so no vehicle is flown with a method missing."""
+    with pytest.raises(TypeError, match="abstract"):
+        Vehicle()  # ty: ignore[abstract-class-instantiation]
+
+
 def test_the_default_finish_returns_the_captured_datasets_as_they_are() -> None:
     """`Vehicle.finish`, which a vehicle overrides to change what the recorders captured, changes nothing."""
     captured = {"t_s": (np.arange(3), "s")}

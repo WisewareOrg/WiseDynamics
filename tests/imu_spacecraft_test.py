@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from Basilisk.architecture import sysModel
 
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 from wise_dynamics.basilisk.vehicles.imu_spacecraft import Vector3

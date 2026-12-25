@@ -137,7 +137,7 @@ class _Commanding:
 
 @pytest.fixture
 def commanding() -> type[_Commanding]:
-    """The stub build that commands what it is given, for a host test or a vehicle's.
+    """The mock build that commands what it is given, for a host test or a vehicle's.
 
     Returns:
         The class: `commanding(commands, ticks=None)` returns `commands` at each of its first

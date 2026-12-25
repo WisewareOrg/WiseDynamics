@@ -14,10 +14,10 @@ HALF_SECOND_NS = 500_000_000
 
 
 class _BoomError(Exception):
-    """The stub build's own exception."""
+    """The mock build's own exception."""
 
 
-class _Stub:
+class _MockBuild:
     """A build that logs its boot and each tick, and commands nothing.
 
     It logs `"boot"`, then each tick's `t_ns`, in `events`; each tick's roles in `roles`; each
@@ -89,7 +89,7 @@ class _Stub:
 def test_a_build_boots_then_ticks_at_its_period_from_one_period_in() -> None:
     """Boot comes first; the ticks follow at each period, from `period_s` to the end, inclusive."""
     scenario = Leo500(ImuSpacecraft())
-    build = _Stub()
+    build = _MockBuild()
     host = FswHost(build, scenario.vehicle)
 
     scenario.run(host, {}, duration_s=2.0)
@@ -103,7 +103,7 @@ def test_the_vehicle_s_readings_reach_the_build_by_role_as_sampled_at_the_tick()
     """Each tick gets every role of `readers()`, and the IMU reading of that tick's instant."""
     scenario = Leo500(ImuSpacecraft())
     scenario.disperse_case(np.random.SeedSequence(0))
-    build = _Stub()
+    build = _MockBuild()
 
     datasets = scenario.run(FswHost(build, scenario.vehicle), {}, duration_s=2.0)
 
@@ -118,7 +118,7 @@ def test_the_vehicle_s_readings_reach_the_build_by_role_as_sampled_at_the_tick()
 def test_every_tick_gets_each_role_s_payload_taken_at_reset() -> None:
     """Each role's payload is the same object at every tick."""
     scenario = Leo500(ImuSpacecraft())
-    build = _Stub()
+    build = _MockBuild()
 
     scenario.run(FswHost(build, scenario.vehicle), {}, duration_s=2.0)
 
@@ -132,7 +132,7 @@ def test_every_tick_gets_each_role_s_payload_taken_at_reset() -> None:
 def test_a_tick_cannot_change_the_mapping_of_payloads_it_is_given() -> None:
     """The mapping every tick shares is read-only."""
     scenario = Leo500(ImuSpacecraft())
-    build = _Stub()
+    build = _MockBuild()
 
     scenario.run(FswHost(build, scenario.vehicle), {}, duration_s=0.5)
 
@@ -148,7 +148,7 @@ def test_an_exception_in_the_build_surfaces_whole_from_run(where: str) -> None:
         where: Where the build raises.
     """
     scenario = Leo500(ImuSpacecraft())
-    build = _Stub(fail_in=where)
+    build = _MockBuild(fail_in=where)
     host = FswHost(build, scenario.vehicle)
 
     with pytest.raises(_BoomError, match=f"failed in {where}") as raised:
@@ -167,7 +167,7 @@ def test_a_command_for_a_role_with_no_writer_fails_the_run_at_that_tick(
     """A tick commanding a role with no writer fails, naming it; the build is not ticked again.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
     """
     scenario = Leo500(ImuSpacecraft())
     build = commanding({"wheel": 0.1})
@@ -212,7 +212,7 @@ def test_an_error_no_host_kept_passes_from_run_as_basilisk_raised_it(hosted: boo
         hosted: Whether the flight software is an `FswHost`, with the raising module as ground.
     """
     scenario = Leo500(ImuSpacecraft())
-    host = FswHost(_Stub(), scenario.vehicle) if hosted else None
+    host = FswHost(_MockBuild(), scenario.vehicle) if hosted else None
 
     with pytest.raises(RuntimeError, match="SWIG director method error"):
         if hosted:
@@ -257,7 +257,7 @@ class _Unwritten(ImuSpacecraft):
 def test_a_role_subscribed_to_nothing_fails_the_reset_before_boot() -> None:
     """`run` raises the host's error naming the unsubscribed role; the build never boots."""
     scenario = Leo500(_Unsubscribed())
-    build = _Stub()
+    build = _MockBuild()
     host = FswHost(build, scenario.vehicle)
 
     with pytest.raises(RuntimeError, match=r"roles \['spare'\] are not subscribed to any message") as raised:
@@ -270,7 +270,7 @@ def test_a_role_subscribed_to_nothing_fails_the_reset_before_boot() -> None:
 def test_a_role_never_written_by_the_first_tick_fails_it_before_the_build_ticks() -> None:
     """`run` raises the host's error naming the unwritten role and the first tick's time."""
     scenario = Leo500(_Unwritten())
-    build = _Stub()
+    build = _MockBuild()
     host = FswHost(build, scenario.vehicle)
 
     with pytest.raises(RuntimeError, match=r"roles \['spare'\] have not been written at t = 0.5 s") as raised:
@@ -303,7 +303,7 @@ def test_a_command_is_written_to_its_role_s_writer_at_the_tick_by_the_host(
     """Each tick's command is in its writer's message from that tick's instant, by the host.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
     """
     vehicle = _Commanded()
@@ -329,7 +329,7 @@ def test_a_command_set_naming_a_role_with_no_writer_is_refused_whole_before_any_
     """Commanding roles with no writer fails, naming them and the writer roles; none is written.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
     """
     vehicle = _Commanded()
@@ -355,7 +355,7 @@ def test_a_role_absent_from_a_tick_keeps_its_last_command(
     """Commanded at the first tick only, the writer's message holds that command to the end.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
     """
     vehicle = _Commanded()
@@ -382,7 +382,7 @@ def test_a_command_its_writer_rejects_fails_the_run_kept_whole(
     """The writer's own error fails the tick, kept whole in `failure` and raised from `run`.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         payload: A command the `ArrayMotorTorqueMsg` writer cannot take.
     """
     scenario = Leo500(_Commanded())

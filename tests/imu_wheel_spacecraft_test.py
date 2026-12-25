@@ -120,7 +120,7 @@ def test_a_commanded_torque_spins_the_wheel_as_basilisk_s_wheel_model_says(
     It holds on the nominal wheel, and on one off the z axis already spinning.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
         vehicle_type: The wheel vehicle flown.
     """
@@ -149,7 +149,7 @@ def test_a_tick_with_no_command_leaves_the_last_one_in_force(
     """Commanded at the first tick only, the wheel keeps its torque for the rest of the run.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
     """
     scenario = Leo500(ImuWheelSpacecraft())

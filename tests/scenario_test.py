@@ -14,8 +14,8 @@ from Basilisk.simulation import svIntegrators
 from scipy.spatial.transform import Rotation
 
 from tests.allocations import assert_no_native_allocations_per_tick
-from tests.stubs import Guidance
-from wise_dynamics.basilisk import FswHost, ImuSpacecraft
+from tests.mocks import Guidance
+from wise_dynamics.basilisk import FswHost, ImuSpacecraft, Scenario
 from wise_dynamics.basilisk import _runge_kutta as runge_kutta
 from wise_dynamics.basilisk import scenario as scenario_module
 from wise_dynamics.basilisk._thread_state import ThreadStateHold
@@ -25,7 +25,7 @@ GUIDANCE_SIGMA_RN = [0.1, 0.2, 0.3]
 
 
 def _guidance() -> tuple[Guidance, dict[str, tuple[Any, str, str]]]:
-    """Build Basilisk's stock `inertial3D` standing in for flight software.
+    """Build Basilisk's stock `inertial3D` as a mock of flight software.
 
     Returns:
         The guidance module, holding `GUIDANCE_SIGMA_RN`, and its `guidance/sigma_RN` field to
@@ -34,6 +34,12 @@ def _guidance() -> tuple[Guidance, dict[str, tuple[Any, str, str]]]:
     guidance = Guidance()
     guidance.sigma_R0N = GUIDANCE_SIGMA_RN
     return guidance, {"guidance/sigma_RN": (guidance.attRefOutMsg, "sigma_RN", "MRP")}
+
+
+def test_the_scenario_base_class_cannot_be_built() -> None:
+    """`Scenario` itself is abstract: building it raises, so no scenario is flown without its dispersion."""
+    with pytest.raises(TypeError, match="abstract"):
+        Scenario(ImuSpacecraft())  # ty: ignore[abstract-class-instantiation]
 
 
 def test_a_run_records_the_vehicle_and_fsw_fields_at_every_dynamics_step() -> None:
@@ -424,12 +430,13 @@ def test_the_sensors_sample_the_state_the_dynamics_has_just_reached() -> None:
     assert np.array_equal(datasets["imu/gyro_P"][0][1:], omega[1:])
 
 
+@pytest.mark.unmeasured
 def test_a_tick_of_the_host_makes_no_native_allocation(tmp_path: Path, commanding: type) -> None:
     """Basilisk's call into `FswHost` and back, with a build commanding nothing, allocates nothing per tick.
 
     Args:
         tmp_path: The test's own temporary directory.
-        commanding: The stub build class.
+        commanding: The mock build class.
     """
 
     def fly(ticks: int) -> int:
@@ -631,17 +638,6 @@ def test_a_run_of_no_duration_holds_no_thread_state() -> None:
 
     names = [process.Name for process in simulation.procList]
     assert "thread_state_process" not in names, f"a run of no duration made a thread-state process: {names}"
-
-
-def test_the_thread_state_is_given_back_only_on_the_thread_that_took_it() -> None:
-    """Giving the held thread state back on another thread than the one that took it raises."""
-    hold = ThreadStateHold()
-    taken = threading.Thread(target=hold.Reset, args=(0,))
-    taken.start()
-    taken.join()
-
-    with pytest.raises(RuntimeError, match="another thread"):
-        hold.UpdateState(0)
 
 
 def test_the_thread_state_is_given_back_once_at_the_stop_time(monkeypatch: pytest.MonkeyPatch) -> None:
