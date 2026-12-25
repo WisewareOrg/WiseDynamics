@@ -457,15 +457,21 @@ def test_a_notebook_with_nothing_to_mark_is_not_rewritten(
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
 
 
-def test_the_progress_total_is_the_collected_count_when_pytest_xdist_is_off() -> None:
-    """The meter's total is the number of items the collection finished with."""
+@pytest.mark.parametrize(("collected", "total"), [(3, 3), (0, None)], ids=["items", "none"])
+def test_the_progress_total_is_the_collected_count_when_pytest_xdist_is_off(collected: int, total: int | None) -> None:
+    """The meter's total is the number of items the collection finished with, and stays unknown when none were.
+
+    Args:
+        collected: How many items the collection finished with.
+        total: The total the meter then holds.
+    """
     progress = wd_notebook._Progress()
     session = create_autospec(pytest.Session, instance=True)
-    session.items = [object(), object(), object()]
+    session.items = [object()] * collected
 
     progress.pytest_collection_finish(session)
 
-    assert progress.total == 3
+    assert progress.total == total
 
 
 def test_a_failed_jupytext_sync_is_raised(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
