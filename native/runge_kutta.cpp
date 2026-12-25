@@ -14,10 +14,9 @@
 
 #include <cmath>
 #include <cstddef>
-#include <limits>
+#include <mutex>
 #include <sstream>
 #include <string>
-#include <typeinfo>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -29,10 +28,9 @@
 
 namespace wise_dynamics {
 
-// Whether a coefficient is zero, as `== 0` says it, which -Wfloat-equal refuses to read: no other double is below the
-// smallest subnormal, and a NaN is below nothing.
+// Whether a coefficient is zero, as `== 0` says it, which -Wfloat-equal refuses to read: false for a NaN, true for -0.
 inline bool isZero(double value) {
-    return std::fabs(value) < std::numeric_limits<double>::denorm_min();
+    return std::fabs(value) <= 0.0;
 }
 
 class RungeKutta : public StateVecIntegrator {
@@ -140,8 +138,9 @@ std::string abiJson() {
     return json.str();
 }
 
-// Computed when the library loads, so a call reads it and builds nothing.
-const std::string abi = abiJson();
+// The description, built at the first call to `wd_abi`.
+std::once_flag abiBuilt;
+std::string abi;
 
 }  // namespace wise_dynamics
 
@@ -164,8 +163,13 @@ __attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynami
 
 // Whether `dynamics` integrates with this library's integrator.
 __attribute__((visibility("default"))) bool wd_integrates_here(void* dynamics) noexcept {
-    const StateVecIntegrator& integrator = *static_cast<DynamicObject*>(dynamics)->integrator;
-    return typeid(integrator) == typeid(wise_dynamics::RungeKutta);
+    try {
+        (void)dynamic_cast<wise_dynamics::RungeKutta&>(*static_cast<DynamicObject*>(dynamics)->integrator);
+        return true;
+    }
+    catch (...) {
+        return false;
+    }
 }
 
 // The source revision of the Basilisk this library was built against.
@@ -176,6 +180,7 @@ __attribute__((visibility("default"))) const char* wd_basilisk_revision() noexce
 // Basilisk's description of this library's build facts, as `abiJson` gives it; the string lives as long as
 // the library.
 __attribute__((visibility("default"))) const char* wd_abi() noexcept {
+    std::call_once(wise_dynamics::abiBuilt, [] { wise_dynamics::abi = wise_dynamics::abiJson(); });
     return wise_dynamics::abi.c_str();
 }
 }
