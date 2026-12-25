@@ -8,4 +8,8 @@ test = [
     "tests/imu_spacecraft_test.py", "tests/imu_wheel_spacecraft_test.py",
 ]
 compile-commands = ["build/compile_commands.json"]
-flight = ["wise_dynamics"]
+
+[[advisory]]
+advisory = "CVE-2026-137940"
+package = "pillow"
+reason = "GHSA-rr9w-vmjp-9cg9: ImageMath integer divide or modulo of INT32_MIN by -1 on a mode-I image (crafted TIFF) raises SIGFPE; affects <= 13.0.0, no fixed release. Pillow is a transitive import of matplotlib and bokeh through Basilisk; this repository never imports PIL, calls ImageMath or opens an image, so the fault is not reached."

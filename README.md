@@ -84,5 +84,5 @@ environment's flags, which a normal build never does) in a throwaway environment
 contract tests that load it. The tests marked `unmeasured` (the bit-identical runs against Basilisk's integrator and
 the native-allocation tests), the fidelity budget and the memory-profiling tests are left out of it: the first two
 are parity runs and the memory profiler cannot count allocations under the sanitizers. `compile-commands` is the
-database that build leaves in `build/`. `flight` names a
-directory holding no C or C++, since the integrator is not flight code built on F Prime.
+database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code built on F
+Prime. The `[[advisory]]` table records the Pillow advisory the dependency audit reports, with its reason.
