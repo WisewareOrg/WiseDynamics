@@ -22,7 +22,7 @@ from tests.allocations import (
     assert_no_native_allocations_per_tick,
     native_allocations_by_function,
 )
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
@@ -41,7 +41,7 @@ def _fly(ticks: int) -> int:
     return vehicle.imu.CallCounts
 
 
-def test_a_path_that_ran_and_allocates_nothing_per_tick_holds(tmp_path: Path):
+def test_a_path_that_ran_and_allocates_nothing_per_tick_holds(tmp_path: Path) -> None:
     """The IMU's update less the saturation it calls ran and allocates nothing per tick.
 
     Args:
@@ -52,7 +52,7 @@ def test_a_path_that_ran_and_allocates_nothing_per_tick_holds(tmp_path: Path):
     )
 
 
-def test_a_path_that_allocates_every_tick_does_not_hold(tmp_path: Path):
+def test_a_path_that_allocates_every_tick_does_not_hold(tmp_path: Path) -> None:
     """The IMU's update, saturation included, fails the hold.
 
     Args:
@@ -62,7 +62,7 @@ def test_a_path_that_allocates_every_tick_does_not_hold(tmp_path: Path):
         assert_no_native_allocations_per_tick(_fly, within="ImuSensor::UpdateState", ticks=50, directory=tmp_path)
 
 
-def test_a_path_that_never_ran_does_not_hold(tmp_path: Path):
+def test_a_path_that_never_ran_does_not_hold(tmp_path: Path) -> None:
     """A flight reporting that its path never ran fails the hold, though nothing allocated.
 
     Args:
@@ -87,7 +87,7 @@ def test_a_path_that_never_ran_does_not_hold(tmp_path: Path):
         )
 
 
-def test_each_allocation_is_charged_to_the_function_that_made_it(tmp_path: Path):
+def test_each_allocation_is_charged_to_the_function_that_made_it(tmp_path: Path) -> None:
     """The IMU's two allocations a tick are charged to `Saturate::saturate`, not to the Eigen that carries them.
 
     Args:
@@ -98,7 +98,7 @@ def test_each_allocation_is_charged_to_the_function_that_made_it(tmp_path: Path)
     assert per_tick["Saturate::saturate"] == 2.0, f"charged per tick: {per_tick}"
 
 
-def test_a_tracked_flight_runs_in_another_process(tmp_path: Path):
+def test_a_tracked_flight_runs_in_another_process(tmp_path: Path) -> None:
     """The flight memray tracks runs in a child process, so this one is never tracked.
 
     Args:
@@ -130,7 +130,9 @@ def _raises(ticks: int) -> None:
     ],
     ids=["raises", "returns no JSON", "killed"],
 )
-def test_a_tracked_flight_that_fails_in_its_child_says_how(fly: Callable[[int], object], reason: str, tmp_path: Path):
+def test_a_tracked_flight_that_fails_in_its_child_says_how(
+    fly: Callable[[int], object], reason: str, tmp_path: Path
+) -> None:
     """A flight that raises, returns what JSON cannot carry, or is killed fails the capture, saying how.
 
     Args:
@@ -142,7 +144,7 @@ def test_a_tracked_flight_that_fails_in_its_child_says_how(fly: Callable[[int], 
         _tracked(fly, 1, tmp_path / "capture.bin")
 
 
-def test_a_bare_string_of_exclusions_is_refused(tmp_path: Path):
+def test_a_bare_string_of_exclusions_is_refused(tmp_path: Path) -> None:
     """`excluding` takes function names, so a single name passed bare, which reads as its characters, raises.
 
     Args:
@@ -154,7 +156,7 @@ def test_a_bare_string_of_exclusions_is_refused(tmp_path: Path):
         )
 
 
-def test_a_name_no_allocation_has_on_its_stack_does_not_hold(tmp_path: Path):
+def test_a_name_no_allocation_has_on_its_stack_does_not_hold(tmp_path: Path) -> None:
     """A path named by part of a function's name holds no allocation, so the hold fails as misnamed.
 
     Args:
@@ -174,7 +176,7 @@ def test_a_name_no_allocation_has_on_its_stack_does_not_hold(tmp_path: Path):
         ("atexit_register.cold", "atexit_register"),
     ],
 )
-def test_a_frame_is_named_without_its_parameters_namespace_or_build_suffixes(resolved: str, name: str):
+def test_a_frame_is_named_without_its_parameters_namespace_or_build_suffixes(resolved: str, name: str) -> None:
     """A frame's name drops what differs between builds of one library.
 
     Args:
@@ -200,7 +202,9 @@ def test_a_frame_is_named_without_its_parameters_namespace_or_build_suffixes(res
     ],
     ids=["standard library", "Eigen", "unnamed frame", "all plumbing"],
 )
-def test_an_allocation_is_charged_to_its_innermost_named_frame_past_the_plumbing(functions: list[str], owner: str):
+def test_an_allocation_is_charged_to_its_innermost_named_frame_past_the_plumbing(
+    functions: list[str], owner: str
+) -> None:
     """The allocator's, the standard library's, Eigen's and unnamed frames are passed over.
 
     Args:
@@ -231,7 +235,7 @@ def test_an_allocation_is_charged_to_its_innermost_named_frame_past_the_plumbing
         "a C++ owner above the object allocator",
     ],
 )
-def test_only_cpythons_object_allocator_is_left_out_of_the_counts(functions: list[str], counted: bool):
+def test_only_cpythons_object_allocator_is_left_out_of_the_counts(functions: list[str], counted: bool) -> None:
     """An allocation CPython's object allocator owns is not counted; one any other function owns is.
 
     Args:
@@ -243,7 +247,7 @@ def test_only_cpythons_object_allocator_is_left_out_of_the_counts(functions: lis
     assert bool(kept) is counted, f"{functions} is {'dropped' if counted else 'counted'}"
 
 
-def test_a_tracked_flight_returns_a_result_larger_than_a_pipe_holds(tmp_path: Path):
+def test_a_tracked_flight_returns_a_result_larger_than_a_pipe_holds(tmp_path: Path) -> None:
     """A result larger than the pipe's buffer reaches this process whole.
 
     Args:
@@ -254,7 +258,7 @@ def test_a_tracked_flight_returns_a_result_larger_than_a_pipe_holds(tmp_path: Pa
     assert result == "x" * 200_000, f"the result came back as {len(str(result))} characters"
 
 
-def test_a_tracked_flight_that_runs_past_its_time_is_killed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_a_tracked_flight_that_runs_past_its_time_is_killed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A flight still running at the deadline is killed, and the capture fails saying so.
 
     Args:

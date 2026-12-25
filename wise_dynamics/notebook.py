@@ -15,7 +15,7 @@ import tempfile
 import time
 import types
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import h5py
 import numpy as np
@@ -33,6 +33,10 @@ except ImportError as error:
         "wise_dynamics.notebook needs IPython, jupytext and tqdm; "
         "install them with the extra: pip install 'wise-dynamics[notebook]'"
     ) from error
+
+if TYPE_CHECKING:
+    import nbformat
+    from xdist.workermanage import WorkerController
 
 from wise_dynamics import sessions
 from wise_dynamics.pytest_plugin import _active_session, _run_dir
@@ -61,7 +65,7 @@ def load_ipython_extension(ipython: InteractiveShell) -> None:
             cell: The cell's source after the magic line.
 
         Raises:
-            RuntimeError: The notebook is unpaired or will not sync, the cell differs from the
+            RuntimeError: The notebook is unpaired or cannot be synced, the cell differs from the
                 notebook on disk or defines or creates no test, or the cell or a test fails.
         """
         notebook = _notebook_path(line)
@@ -268,7 +272,7 @@ class _Progress:
             self.total = len(session.items)
 
     @pytest.hookimpl(optionalhook=True)
-    def pytest_xdist_node_collection_finished(self, node: Any, ids: list[str]) -> None:
+    def pytest_xdist_node_collection_finished(self, node: "WorkerController", ids: list[str]) -> None:
         """Set the total from the first worker's collected ids.
 
         Args:
@@ -319,13 +323,16 @@ def _sync(notebook: Path) -> None:
         notebook: The paired notebook.
 
     Raises:
-        RuntimeError: jupytext could not sync it.
+        RuntimeError: jupytext cannot sync the notebook, such as a file that is not JSON. jupytext's
+            status is not read: a sync that fails raises, and its status is 0 otherwise.
     """
-    if jupytext.cli.jupytext(["--sync", "--quiet", str(notebook)]):
-        raise RuntimeError(f"jupytext could not sync {notebook}")
+    try:
+        jupytext.cli.jupytext(["--sync", "--quiet", str(notebook)])
+    except (OSError, ValueError) as error:
+        raise RuntimeError(f"The notebook {notebook} could not be synced with its pair.") from error
 
 
-def _is_campaign(cell: Any) -> bool:
+def _is_campaign(cell: "nbformat.NotebookNode") -> bool:
     """Tell whether a notebook cell is a `%%monte_carlo` cell.
 
     Args:

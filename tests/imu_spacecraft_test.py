@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from Basilisk.architecture import sysModel
 
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 from wise_dynamics.basilisk.vehicles.imu_spacecraft import Vector3
@@ -49,7 +49,7 @@ DISPERSED: _Dispersed = {
 """Constructor keywords differing from nominal in every parameter but the seed."""
 
 
-def test_nominal_vehicle_is_the_specified_one():
+def test_nominal_vehicle_is_the_specified_one() -> None:
     """Read from the class, as a consumer reads it without building a vehicle."""
     assert ImuSpacecraft.mass_kg == 750.0
     assert ImuSpacecraft.inertia_B_kg_m2 == (
@@ -66,7 +66,7 @@ def test_nominal_vehicle_is_the_specified_one():
     assert ImuSpacecraft.accel_bias_std_P_m_s2 == 1e-4
 
 
-def test_each_keyword_defaults_to_its_class_attribute():
+def test_each_keyword_defaults_to_its_class_attribute() -> None:
     """So a vehicle built with no keywords is the vehicle a consumer reads from the class."""
     parameters = inspect.signature(ImuSpacecraft).parameters
     assert len(parameters) == 7
@@ -76,7 +76,7 @@ def test_each_keyword_defaults_to_its_class_attribute():
         assert getattr(vehicle, name) == getattr(ImuSpacecraft, name), name
 
 
-def test_a_subclass_attribute_is_the_value_its_vehicles_are_built_with():
+def test_a_subclass_attribute_is_the_value_its_vehicles_are_built_with() -> None:
     """A subclass's class attributes build its hub and IMU; an explicit keyword still wins."""
 
     class Heavy(ImuSpacecraft):
@@ -88,7 +88,7 @@ def test_a_subclass_attribute_is_the_value_its_vehicles_are_built_with():
         """
 
         mass_kg = 1000.0
-        gyro_bias_P_rad_s = (3e-4, -1e-4, 2e-4)
+        gyro_bias_P_rad_s = (3e-4, -1e-4, 2e-4)  # noqa: N815 -- public frame-suffix name
 
     vehicle = Heavy()
     assert vehicle.spacecraft.hub.mHub == 1000.0
@@ -96,7 +96,7 @@ def test_a_subclass_attribute_is_the_value_its_vehicles_are_built_with():
     assert Heavy(mass_kg=500.0).spacecraft.hub.mHub == 500.0
 
 
-def test_keywords_reach_the_basilisk_objects():
+def test_keywords_reach_the_basilisk_objects() -> None:
     """Every constructor keyword reaches the hub and the IMU it configures."""
     vehicle = ImuSpacecraft(**DISPERSED, noise_seed=11)
     hub = vehicle.spacecraft.hub
@@ -116,7 +116,7 @@ def test_keywords_reach_the_basilisk_objects():
     assert np.array_equal(np.array(imu.PMatrixAccel), 9e-5 / 0.5 * np.eye(3))
 
 
-def test_disperse_applies_biases_drawn_in_order_to_the_vehicle():
+def test_disperse_applies_biases_drawn_in_order_to_the_vehicle() -> None:
     """`disperse` draws the gyro then the accelerometer bias and sets the IMU with them."""
     vehicle = ImuSpacecraft()
     draws = vehicle.disperse(np.random.default_rng(7), noise_seed=11)
@@ -131,7 +131,7 @@ def test_disperse_applies_biases_drawn_in_order_to_the_vehicle():
     assert vehicle.imu.RNGSeed == 11
 
 
-def test_imu_reader_is_subscribed_to_the_imu_output():
+def test_imu_reader_is_subscribed_to_the_imu_output() -> None:
     """The `imu` reader reads the IMU's own output message."""
     scenario = Leo500(ImuSpacecraft())
     reader = scenario.vehicle.readers()["imu"]
@@ -141,7 +141,7 @@ def test_imu_reader_is_subscribed_to_the_imu_output():
     assert np.array_equal(reader().AngVelPlatform, gyro[-1])
 
 
-def test_recorded_fields_name_the_run_file_datasets_with_their_units():
+def test_recorded_fields_name_the_run_file_datasets_with_their_units() -> None:
     """`recorded_fields` names each run-file dataset with its units."""
     fields = ImuSpacecraft().recorded_fields()
     assert {name: units for name, (_, _, units) in fields.items()} == {
@@ -164,14 +164,14 @@ class _Quiet(ImuSpacecraft):
         accel_noise_density_m_s2_rthz: Accelerometer white-noise density, in m/s^2/sqrt(Hz).
     """
 
-    gyro_bias_P_rad_s = (0.0, 0.0, 0.0)
-    accel_bias_P_m_s2 = (0.0, 0.0, 0.0)
+    gyro_bias_P_rad_s = (0.0, 0.0, 0.0)  # noqa: N815 -- public frame-suffix name
+    accel_bias_P_m_s2 = (0.0, 0.0, 0.0)  # noqa: N815 -- public frame-suffix name
     gyro_noise_density_rad_s_rthz = 1e-3
     accel_noise_density_m_s2_rthz = 1e-3
 
 
 @pytest.mark.parametrize("period_s", [1.0, 0.25])
-def test_the_noise_per_sample_is_the_density_over_the_root_of_the_sample_period(period_s: float):
+def test_the_noise_per_sample_is_the_density_over_the_root_of_the_sample_period(period_s: float) -> None:
     """Each sample carries white noise of 1-sigma density / sqrt(period), whatever the period.
 
     The IMU sits at the centre of mass in free fall, so its accelerometer senses only noise, and
@@ -190,7 +190,7 @@ def test_the_noise_per_sample_is_the_density_over_the_root_of_the_sample_period(
         assert abs(np.corrcoef(noise[1:-1, 0], noise[2:, 0])[0, 1]) < 0.1
 
 
-def test_a_run_records_the_attitude_as_the_quaternion_of_the_placed_state():
+def test_a_run_records_the_attitude_as_the_quaternion_of_the_placed_state() -> None:
     """`truth/q_BN` replaces `truth/sigma_BN`: unit quaternions W X Y Z with W >= 0, from t = 0.
 
     The first row is the placement's quaternion, and no row is an MRP.
@@ -208,7 +208,7 @@ def test_a_run_records_the_attitude_as_the_quaternion_of_the_placed_state():
     assert list(datasets).index("truth/q_BN") == 1
 
 
-def test_finish_turns_the_recorded_mrp_into_the_quaternion_in_its_place():
+def test_finish_turns_the_recorded_mrp_into_the_quaternion_in_its_place() -> None:
     """`finish` converts `truth/q_BN`, recorded as the MRP, in one batch, W >= 0, in place."""
     sigma = np.array([[0.1, 0.2, -0.3], [0.0, 0.0, 0.0], [2.0, 0.0, 0.0]])
     rate = np.ones((3, 3))
@@ -249,7 +249,7 @@ class _Tracker(sysModel.SysModel):
         self.tracking = tracking
         self.read: list[dict[str, np.ndarray]] = []
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Read the tracking.
 
         Args:
@@ -258,7 +258,7 @@ class _Tracker(sysModel.SysModel):
         self.read.append(self.tracking())
 
 
-def test_a_ground_reads_through_tracking_the_recorded_truth_of_its_instant():
+def test_a_ground_reads_through_tracking_the_recorded_truth_of_its_instant() -> None:
     """At each of its ticks a ground's `tracking()` gives the truth the run records then."""
     vehicle = ImuSpacecraft()
     scenario = Leo500(vehicle)

@@ -22,7 +22,7 @@ TORQUE_N_M = 0.1
 """The commanded wheel torque, below the wheel's limit."""
 
 
-def test_it_is_registered_and_is_the_imu_spacecraft_with_a_nominal_wheel():
+def test_it_is_registered_and_is_the_imu_spacecraft_with_a_nominal_wheel() -> None:
     """Read from the class: the IMU spacecraft's values, and the wheel's nominal parameters."""
     assert VEHICLES["imu_wheel_spacecraft"] is ImuWheelSpacecraft
     assert issubclass(ImuWheelSpacecraft, ImuSpacecraft)
@@ -32,7 +32,7 @@ def test_it_is_registered_and_is_the_imu_spacecraft_with_a_nominal_wheel():
     assert ImuWheelSpacecraft.wheel_speed_rad_s == 0.0
 
 
-def test_each_wheel_keyword_defaults_to_its_class_attribute_and_reaches_the_wheel():
+def test_each_wheel_keyword_defaults_to_its_class_attribute_and_reaches_the_wheel() -> None:
     """A vehicle built with no keywords has the nominal wheel; each keyword reaches Basilisk's.
 
     `ImuSpacecraft`'s keywords pass through to it.
@@ -57,7 +57,7 @@ def test_each_wheel_keyword_defaults_to_its_class_attribute_and_reaches_the_whee
     assert wheel.RWModel == messaging.BalancedWheels
 
 
-def test_the_wheel_writer_is_the_message_the_wheel_takes_its_command_from():
+def test_the_wheel_writer_is_the_message_the_wheel_takes_its_command_from() -> None:
     """`writers()` hands out `wheel_command`, the same object each call, which the wheel reads."""
     vehicle = ImuWheelSpacecraft()
     assert vehicle.writers() == {"wheel": vehicle.wheel_command}
@@ -68,7 +68,7 @@ def test_the_wheel_writer_is_the_message_the_wheel_takes_its_command_from():
     assert set(vehicle.readers()) == {"imu"}
 
 
-def test_it_records_the_imu_spacecraft_s_fields_and_the_wheel_speed():
+def test_it_records_the_imu_spacecraft_s_fields_and_the_wheel_speed() -> None:
     """`truth/wheel_speed`, rad/s, is the hub-written `RWSpeedMsg`, beside every inherited field."""
     vehicle = ImuWheelSpacecraft()
     fields = vehicle.recorded_fields()
@@ -79,7 +79,7 @@ def test_it_records_the_imu_spacecraft_s_fields_and_the_wheel_speed():
     assert fields["truth/wheel_speed"][1:] == ("wheelSpeeds", "rad/s")
 
 
-def _wheel_momentum(datasets: Mapping[str, tuple[np.ndarray, str]], vehicle: Any) -> np.ndarray:
+def _wheel_momentum(datasets: Mapping[str, tuple[np.ndarray, str]], vehicle: ImuWheelSpacecraft) -> np.ndarray:
     """The wheel's spin momentum about its axis at each sample: Js times its inertial spin rate.
 
     Args:
@@ -104,14 +104,14 @@ class _Tilted(ImuWheelSpacecraft):
         wheel_speed_rad_s: Nominal initial speed of the wheel relative to the hub, in rad/s.
     """
 
-    wheel_spin_axis_B = (1.0, 0.0, 0.0)
+    wheel_spin_axis_B = (1.0, 0.0, 0.0)  # noqa: N815 -- public frame-suffix name
     wheel_speed_rad_s = 10.0
 
 
 @pytest.mark.parametrize("vehicle_type", [ImuWheelSpacecraft, _Tilted], ids=["nominal", "tilted"])
 def test_a_commanded_torque_spins_the_wheel_as_basilisk_s_wheel_model_says(
     commanding: Callable[..., Any], torque: Callable[[float], Any], vehicle_type: type[ImuSpacecraft]
-):
+) -> None:
     """The wheel's spin momentum gains the torque times the time since the tick that wrote it.
 
     For a balanced wheel Basilisk integrates Js (dOmega/dt + gsHat . domega/dt) = u, so the spin
@@ -120,7 +120,7 @@ def test_a_commanded_torque_spins_the_wheel_as_basilisk_s_wheel_model_says(
     It holds on the nominal wheel, and on one off the z axis already spinning.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
         vehicle_type: The wheel vehicle flown.
     """
@@ -137,6 +137,7 @@ def test_a_commanded_torque_spins_the_wheel_as_basilisk_s_wheel_model_says(
     momentum, units = datasets["truth/wheel_momentum"]
     assert units == "N*m*s"
     assert momentum.shape == t_s.shape
+    assert isinstance(scenario.vehicle, ImuWheelSpacecraft)
     np.testing.assert_allclose(momentum, _wheel_momentum(datasets, scenario.vehicle), rtol=1e-12)
     expected = TORQUE_N_M * np.clip(t_s - 0.5, 0.0, None)
     np.testing.assert_allclose(momentum - momentum[0], expected, rtol=1e-9, atol=1e-12)
@@ -144,11 +145,11 @@ def test_a_commanded_torque_spins_the_wheel_as_basilisk_s_wheel_model_says(
 
 def test_a_tick_with_no_command_leaves_the_last_one_in_force(
     commanding: Callable[..., Any], torque: Callable[[float], Any]
-):
+) -> None:
     """Commanded at the first tick only, the wheel keeps its torque for the rest of the run.
 
     Args:
-        commanding: The stub build that commands what it is given.
+        commanding: The mock build that commands what it is given.
         torque: Builds a wheel torque command.
     """
     scenario = Leo500(ImuWheelSpacecraft())

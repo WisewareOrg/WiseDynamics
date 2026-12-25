@@ -10,7 +10,12 @@ if(NOT (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_HOST_SYSTEM_PROCESSOR 
 endif()
 enable_language(CXX)
 # Only the flags below build the integrator: CXXFLAGS and the build type's flags would change its arithmetic.
-set(CMAKE_CXX_FLAGS "")
+# The measured test build, whose sanitizers and coverage counters the arithmetic does not depend on, keeps the
+# environment's CXXFLAGS and linker flags.
+option(WD_MEASURED "Build with the environment's compiler and linker flags, for the measured test run" OFF)
+if(NOT WD_MEASURED)
+  set(CMAKE_CXX_FLAGS "")
+endif()
 string(TOUPPER "${CMAKE_BUILD_TYPE}" build_type)
 set(CMAKE_CXX_FLAGS_${build_type} "")
 

@@ -38,7 +38,7 @@ class ThreadStateHold(sysModel.SysModel):
         self._thread: int | None = None
         self._thread_state: int | None = None
 
-    def Reset(self, CurrentSimNanos: int) -> None:
+    def Reset(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Take a Python thread state on the simulation's thread, once.
 
         Args:
@@ -49,7 +49,7 @@ class ThreadStateHold(sysModel.SysModel):
             self._gil_state = _gil_ensure()
             self._thread_state = _thread_state_get()
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:
+    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
         """Give back the thread state `Reset` took.
 
         Args:

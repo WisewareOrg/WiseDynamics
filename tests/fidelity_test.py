@@ -1,6 +1,6 @@
 """Each fidelity's truth stays within its budget of `hi` over one orbit of every scenario.
 
-`BUDGET_M` bounds the truth position's distance from `hi`'s at every recorded instant. A stand-in
+`BUDGET_M` bounds the truth position's distance from `hi`'s at every recorded instant. A mock of
 flight software at 1 Hz sets the step to 1 s, the largest any fidelity takes.
 """
 
@@ -9,7 +9,7 @@ import functools
 import numpy as np
 import pytest
 
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios import SCENARIOS
 
@@ -35,7 +35,7 @@ def _truth_position(scenario: str, fidelity: str) -> np.ndarray:
 
 @pytest.mark.parametrize("fidelity", sorted(BUDGET_M))
 @pytest.mark.parametrize("scenario", sorted(SCENARIOS))
-def test_each_fidelity_stays_within_its_budget_of_hi(scenario: str, fidelity: str):
+def test_each_fidelity_stays_within_its_budget_of_hi(scenario: str, fidelity: str) -> None:
     """The truth position at every recorded instant is within the fidelity's budget of `hi`'s.
 
     It also differs from `hi`'s somewhere, so a fidelity that integrates as `hi` does is caught.

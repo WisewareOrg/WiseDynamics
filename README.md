@@ -69,8 +69,20 @@ pins `uv`. The `codeql` job analyzes the languages wise-ci's matrix names.
 The branch name, pull request title and repository floor are `wise-ci` checks too.
 
 `checks.yml` runs the `pytest` job: `uv run pytest`, the full suite, against the project installed from the
-commit.
+commit, as a git pin, which is how a consumer installs it. The suite also runs under coverage in the `wise-ci`
+entry, against the editable checkout; the `pytest` job is the only run that holds the installed package and its
+recorded commit (`WISE_DYNAMICS_EXPECT_INSTALL=pinned`), and it is the one without coverage's tracing.
 
 Locally, run `uv run --locked wise-ci` and `uv run pytest`. The type check resolves the `notebook` extra
 through the `dev` group, so no extra flag is needed.
 `uv sync` compiles the integrator in `native/`, so it needs a C++17 compiler on `PATH`.
+
+`.python-version` states the one interpreter every run uses, the floor `requires-python` names. `wise-ci.toml`
+holds what the checks read: the `[cpp]` keys. `test` is the measured run of the C++ check: it builds the
+integrator with the sanitizers and coverage counters (`-C cmake.define.WD_MEASURED=ON` lets the build keep the
+environment's flags, which a normal build never does) in a throwaway environment, and runs the unit, integration and
+contract tests that load it. The tests marked `unmeasured` (the bit-identical runs against Basilisk's integrator and
+the native-allocation tests), the fidelity budget and the memory-profiling tests are left out of it: the first two
+are parity runs and the memory profiler cannot count allocations under the sanitizers. `compile-commands` is the
+database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code built on F
+Prime. The `[[advisory]]` table records the Pillow advisory the dependency audit reports, with its reason.
