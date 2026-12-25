@@ -475,7 +475,7 @@ def test_the_progress_total_is_the_collected_count_when_pytest_xdist_is_off(coll
 
 
 def test_a_notebook_jupytext_cannot_read_is_not_synced_silently(tmp_path: Path) -> None:
-    """A saved notebook that is not JSON raises, so a failed sync is never read as a synced one.
+    """A saved notebook that cannot be synced raises this repository's `RuntimeError`, never a sync read as done.
 
     Args:
         tmp_path: The test's own temporary directory.
@@ -483,7 +483,7 @@ def test_a_notebook_jupytext_cannot_read_is_not_synced_silently(tmp_path: Path) 
     notebook = tmp_path / "campaign.ipynb"
     notebook.write_text("this is not a notebook")
 
-    with pytest.raises(ValueError, match="not appear to be JSON"):
+    with pytest.raises(RuntimeError, match="could not be synced"):
         wd_notebook._sync(notebook)
 
 
