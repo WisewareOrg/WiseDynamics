@@ -161,8 +161,7 @@ __attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynami
     return owner->integrator == integrator ? integrator : nullptr;
 }
 
-// Whether `dynamics` integrates with this library's integrator; a failed cast is the expected answer for
-// another integrator's object.
+// Whether `dynamics` integrates with this library's integrator; another integrator's object fails the cast.
 __attribute__((visibility("default"))) bool wd_integrates_here(void* dynamics) noexcept {
     try {
         (void)dynamic_cast<wise_dynamics::RungeKutta&>(*static_cast<DynamicObject*>(dynamics)->integrator);
