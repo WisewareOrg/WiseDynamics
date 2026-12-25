@@ -474,17 +474,17 @@ def test_the_progress_total_is_the_collected_count_when_pytest_xdist_is_off(coll
     assert progress.total == total
 
 
-def test_a_failed_jupytext_sync_is_raised(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """The exit status of jupytext's sync is not ignored.
+def test_a_notebook_jupytext_cannot_read_is_not_synced_silently(tmp_path: Path) -> None:
+    """A saved notebook that is not JSON raises, so a failed sync is never read as a synced one.
 
     Args:
-        monkeypatch: Makes jupytext's command line report failure.
         tmp_path: The test's own temporary directory.
     """
-    monkeypatch.setattr(wd_notebook.jupytext.cli, "jupytext", lambda arguments: 1)
+    notebook = tmp_path / "campaign.ipynb"
+    notebook.write_text("this is not a notebook")
 
-    with pytest.raises(RuntimeError, match="jupytext could not sync"):
-        wd_notebook._sync(tmp_path / "notebook.ipynb")
+    with pytest.raises(ValueError, match="not appear to be JSON"):
+        wd_notebook._sync(notebook)
 
 
 def test_a_cell_defining_no_test_is_refused(
@@ -724,7 +724,7 @@ class _Holder:
     """A class pytest does not collect, whose method `load_runs` takes as a test object."""
 
     def test_x(self) -> None:
-        """Stand in for a method defined in a notebook; it is never meant to run."""
+        """Mock a method defined in a notebook; it is never meant to run."""
 
 
 @pytest.fixture

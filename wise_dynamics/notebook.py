@@ -65,7 +65,7 @@ def load_ipython_extension(ipython: InteractiveShell) -> None:
             cell: The cell's source after the magic line.
 
         Raises:
-            RuntimeError: The notebook is unpaired or will not sync, the cell differs from the
+            RuntimeError: The notebook is unpaired, the cell differs from the
                 notebook on disk or defines or creates no test, or the cell or a test fails.
         """
         notebook = _notebook_path(line)
@@ -323,10 +323,10 @@ def _sync(notebook: Path) -> None:
         notebook: The paired notebook.
 
     Raises:
-        RuntimeError: jupytext could not sync it.
+        ValueError: The notebook is not JSON, as jupytext raises it. jupytext's status is not read: a
+            sync that fails raises, and its status is 0 otherwise.
     """
-    if jupytext.cli.jupytext(["--sync", "--quiet", str(notebook)]):
-        raise RuntimeError(f"jupytext could not sync {notebook}")
+    jupytext.cli.jupytext(["--sync", "--quiet", str(notebook)])
 
 
 def _is_campaign(cell: "nbformat.NotebookNode") -> bool:
