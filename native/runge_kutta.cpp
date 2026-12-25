@@ -166,8 +166,7 @@ __attribute__((visibility("default"))) bool wd_integrates_here(void* dynamics) n
     try {
         (void)dynamic_cast<wise_dynamics::RungeKutta&>(*static_cast<DynamicObject*>(dynamics)->integrator);
         return true;
-    }
-    catch (...) {
+    } catch (...) {
         return false;
     }
 }
