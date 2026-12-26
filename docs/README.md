@@ -3,6 +3,9 @@
 Every tracked Markdown document is claimed by one row below, and wise-ci's `docs_index` check fails on
 a document with no row or a row that names none.
 
+The repository keeps no requirements tree, so no document below states a requirement; issue 144, "Repository keeps no
+requirements tree", is where one is added.
+
 | Document | Guarantees | Excludes |
 |---|---|---|
 | [`../README.md`](../README.md) | *Description, procedure:* What WiseDynamics is, the layout of the repository, how a change is checked, and the entry point to every other document | A decision's rejected alternative (an ADR); how one piece of code works (the document beside it) |

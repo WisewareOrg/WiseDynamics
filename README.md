@@ -81,12 +81,12 @@ through the `dev` group, so no extra flag is needed.
 `uv sync` compiles the integrator in `native/` with the first `c++` on `PATH`, which is the pinned compiler once
 `mise install` has run and mise is active in the shell.
 
-`.python-version` states the one interpreter every run uses: the newest CPython release Basilisk admits. That
-departs from LANG-12, which asks for the latest stable release: the latest is a 3.15 release, and `bsk` 2.12.2 states
-`requires-python <3.15`. A `bsk` pin that admits 3.15, as 2.13.0 does, lifts the departure. `wise-ci.toml`
-holds what the checks read: the `[cpp]` keys. `test` is the measured run of the C++ check: it builds the
-integrator with the sanitizers and coverage counters (`-C cmake.define.WD_MEASURED=ON` lets the build keep the
-environment's flags, which a normal build never does) in a throwaway environment, and runs the whole suite except
-the tests marked `unmeasured`, each mark giving its reason. `[tests] system` states that no test is system tier.
-`compile-commands` is the database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code built on F
-Prime. The `[[advisory]]` table records the Pillow advisory the dependency audit reports, with its reason.
+`.python-version` states the one interpreter every run uses: the newest CPython release the pinned `bsk` admits by
+its `requires-python`. Where that is older than the latest stable CPython release, it departs from LANG-12, which
+asks for the latest, and a `bsk` pin that admits the latest lifts the departure. `wise-ci.toml` holds what the
+checks read: the `[cpp]` keys. `test` is the measured run of the C++ check: it builds the integrator with the
+sanitizers and coverage counters (`-C cmake.define.WD_MEASURED=ON` lets the build keep the environment's flags,
+which a normal build never does) in a throwaway environment, and runs the whole suite except the tests marked
+`unmeasured`, each mark giving its reason. `[tests] system` states that no test is system tier. `compile-commands`
+is the database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code
+built on F Prime. The `[[advisory]]` table records the Pillow advisory the dependency audit reports, with its reason.

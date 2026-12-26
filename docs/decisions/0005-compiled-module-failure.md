@@ -6,7 +6,7 @@
 
 ## Revisions
 
-- **rev 1** — 2026-12-26 — first written (#138 wise-ci language checks).
+- **rev 1** — 2026-12-26 — first written (issue 138, wise-ci language checks).
 
 ## Question
 
@@ -106,6 +106,10 @@ message, and over B because each failure branch is then one a test reaches.
 Costs accepted: a defect that would break an invariant inside a step is caught by the parity and
 allocation tests, not by a check in the step; and the assertion density falls short of *The Power
 of Ten*'s average, stated in the standard's terms rather than met by assertions the rule forbids.
+
+The behaviour this design gives the product, that a call it cannot carry out comes back to its
+caller and never ends the interpreter, is a requirement's to state, not this record's: issue 144,
+"Repository keeps no requirements tree", holds it.
 
 ## Reopen if
 
