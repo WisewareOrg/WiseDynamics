@@ -39,11 +39,12 @@ inline bool isZero(double value) {
 class RungeKutta : public StateVecIntegrator {
   public:
     RungeKutta(DynamicObject* dynamics,
-               std::vector<std::vector<double>> rows,
-               std::vector<double> weights,
-               std::vector<double> nodes)
+               std::size_t stageCount,
+               std::vector<std::vector<double>>&& rows,
+               std::vector<double>&& weights,
+               std::vector<double>&& nodes)
         : StateVecIntegrator(dynamics),
-          stages(weights.size()),
+          stages(stageCount),
           a(std::move(rows)),
           b(std::move(weights)),
           c(std::move(nodes)) {}
@@ -172,8 +173,8 @@ __attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynami
     }
     assert(rows.size() == stages);
     auto* owner = static_cast<DynamicObject*>(dynamics);
-    auto made = std::make_unique<wise_dynamics::RungeKutta>(owner, std::move(rows), std::vector<double>(b, b + stages),
-                                                            std::vector<double>(c, c + stages));
+    auto made = std::make_unique<wise_dynamics::RungeKutta>(
+        owner, stages, std::move(rows), std::vector<double>(b, b + stages), std::vector<double>(c, c + stages));
     wise_dynamics::RungeKutta* integrator = made.release();
     owner->setIntegrator(integrator);
     return owner->integrator == integrator ? integrator : nullptr;
