@@ -28,14 +28,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from tests.allocations import native_allocations_by_function
+from tests.allocations import native_allocations_by_function, skip_if_address_sanitized
 from tests.mocks import Guidance
 from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
-
-pytestmark = pytest.mark.unmeasured(
-    reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
-)
 
 TICKS = 200
 """The shorter flight's ticks; the counts of a deque's amortized blocks depend on it."""
@@ -150,12 +146,14 @@ def per_layer(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, f
         Layer name to function name to allocations per tick.
     """
     directory = tmp_path_factory.mktemp("captures")
-    return {
+    layers = {
         layer: native_allocations_by_function(
             lambda ticks, layer=layer: _fly(layer, ticks), ticks=TICKS, directory=directory
         )
         for layer in LAYERS
     }
+    skip_if_address_sanitized(layers)
+    return layers
 
 
 def _added(per_layer: dict[str, dict[str, float]], layer: str) -> tuple[dict[str, float], dict[str, float]]:

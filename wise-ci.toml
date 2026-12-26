@@ -2,12 +2,12 @@
 test = [
     "env", "UV_PROJECT_ENVIRONMENT=.cache/measured-venv",
     "uv", "run", "--locked", "-C", "cmake.define.WD_MEASURED=ON", "--reinstall-package", "wise-dynamics",
-    "pytest", "-p", "no:cacheprovider", "-m", "not unmeasured",
+    "pytest", "-p", "no:cacheprovider", "-rs", "-m", "not unmeasured",
 ]
 compile-commands = ["build/compile_commands.json"]
 
 [tests]
-# No test runs the product as built for release: every tier here runs the source checkout.
+# docs/TESTING.md "Tiers" says why no test is system tier.
 system = []
 
 [[advisory]]

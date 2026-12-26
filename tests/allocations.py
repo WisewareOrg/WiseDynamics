@@ -5,6 +5,7 @@ the arenas it carves small ones from. Python objects are not native allocations,
 one more arena depends on the heap the flight starts from, not on the flight.
 """
 
+import ctypes
 import io
 import json
 import os
@@ -19,10 +20,12 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import memray
+import pytest
 
 __all__ = [
     "assert_no_native_allocations_per_tick",
     "native_allocations_by_function",
+    "skip_if_address_sanitized",
 ]
 
 _RELEASES = {memray.AllocatorType.FREE, memray.AllocatorType.MUNMAP, memray.AllocatorType.PYMALLOC_FREE}
@@ -254,6 +257,30 @@ def _added_by_control(
     return _count(_native(stacks), within, ()) - _count(_native(measured), within, ())
 
 
+def _address_sanitized() -> bool:
+    """Whether AddressSanitizer's runtime is loaded in this process, so `operator new` goes to its allocator.
+
+    Returns:
+        Whether the process's global symbols hold the sanitizer's `__asan_init`.
+    """
+    return hasattr(ctypes.CDLL(None), "__asan_init")
+
+
+def skip_if_address_sanitized(measured: object) -> None:
+    """Skip the test, after its flights, in a process AddressSanitizer runs in.
+
+    memray counts the allocations that reach `malloc`, and under AddressSanitizer `operator new` goes to the
+    sanitizer's allocator, so memray's count is not judged there; every run without it judges it.
+
+    Args:
+        measured: What memray measured, given in the reason, so the skip shows the flights ran.
+    """
+    if _address_sanitized():
+        pytest.skip(
+            f"memray's count is not judged under AddressSanitizer, which takes operator new: it measured {measured}"
+        )
+
+
 def assert_no_native_allocations_per_tick(
     fly: Callable[[int], int],
     *,
@@ -273,7 +300,8 @@ def assert_no_native_allocations_per_tick(
     shown to be named when a tracked flight of `control` makes at least one native allocation a tick with
     `within` on its stack beyond those of the measured flight of as many ticks, so a function that is not on
     the path fails however much it allocates itself. The control's allocations are never part of the
-    measured count.
+    measured count. In a process AddressSanitizer runs in, the test is skipped after the flights and the
+    check that the path ran, before the control and the count are judged.
 
     Args:
         fly: Builds and runs a fresh simulation for the given number of ticks, and returns how many
@@ -292,6 +320,7 @@ def assert_no_native_allocations_per_tick(
     per_tick, short, long, runs = _per_tick(fly, within, _names(excluding), ticks, directory)
     if not all(runs):
         raise AssertionError(f"the path {within!r} never ran in a flight: it ran {runs} times")
+    skip_if_address_sanitized(per_tick)
     if control is not None:
         added = _added_by_control(control, short, within, ticks, directory)
         if added < ticks:

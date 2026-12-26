@@ -488,8 +488,8 @@ def test_a_notebook_jupytext_cannot_read_is_not_synced_silently(tmp_path: Path) 
         wd_notebook._sync(notebook)
 
 
-def test_a_sync_jupytext_reports_as_failed_is_raised(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """A sync jupytext returns a failing status for raises this repository's `RuntimeError`.
+def test_a_failing_status_from_jupytext_is_raised(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A failing status from jupytext's command line raises this repository's `RuntimeError`.
 
     Args:
         monkeypatch: Replaces jupytext's command line with a mock that returns status 1.

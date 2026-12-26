@@ -66,7 +66,7 @@ wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "e109e4be4ada0
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "unmeasured(reason): left out of the C and C++ measured run ([cpp] test): a run whose verdict is about the shipped binary's arithmetic or allocations, which the instrumented build does not share; the reason is the mark's own",
+    "unmeasured(reason): left out of the C and C++ measured run ([cpp] test): a run whose verdict is about the shipped binary's arithmetic, which the instrumented build does not share; the reason is the mark's own",
 ]
 # An editable install's import hook is imported before pytest, which can then not rewrite it.
 filterwarnings = [
