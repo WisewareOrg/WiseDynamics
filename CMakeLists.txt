@@ -42,7 +42,9 @@ list(GET basilisk 1 basilisk_revision)
 add_library(runge_kutta SHARED native/runge_kutta.cpp)
 set_target_properties(runge_kutta PROPERTIES PREFIX "" OUTPUT_NAME "_runge_kutta_native" SUFFIX ".abi3.so")
 target_compile_features(runge_kutta PRIVATE cxx_std_17)
-target_compile_definitions(runge_kutta PRIVATE NDEBUG WD_BASILISK_REVISION="${basilisk_revision}")
+# NDEBUG is not defined, so the library's `assert`s hold in the product and in the measured build alike;
+# EIGEN_NO_DEBUG keeps Eigen's own checks off, as NDEBUG did.
+target_compile_definitions(runge_kutta PRIVATE EIGEN_NO_DEBUG WD_BASILISK_REVISION="${basilisk_revision}")
 # The arithmetic and Eigen alignment of Basilisk's SSE2 build, whatever the compiler defaults to.
 target_compile_options(runge_kutta PRIVATE
   -march=x86-64 -mtune=generic -O2 -fno-fast-math -ffp-contract=off -fvisibility=hidden -fvisibility-inlines-hidden)

@@ -1,5 +1,6 @@
 """The compiled Runge-Kutta: bit-identical to Basilisk's, allocating nothing per step, refusing what it cannot run."""
 
+import ctypes
 import importlib.util
 import json
 from collections.abc import Callable
@@ -348,6 +349,29 @@ def test_a_spacecraft_that_does_not_take_the_integrator_is_refused() -> None:
         runge_kutta.install(secondary, scenario._RK4)
 
     assert not runge_kutta.integrates_here(secondary), "the synced spacecraft integrates with the compiled integrator"
+
+
+@pytest.mark.parametrize("argument", ["dynamics", "stages", "a", "b", "c"])
+def test_the_library_refuses_a_null_argument_and_a_tableau_of_no_stage(argument: str) -> None:
+    """Installing with a null address, array or no stage returns null and leaves the spacecraft's integrator alone.
+
+    Args:
+        argument: The argument of the library's install that is null or zero.
+    """
+    craft = bsk_spacecraft.Spacecraft()
+    arguments: dict[str, Any] = {
+        "dynamics": runge_kutta._address(craft),
+        "stages": 1,
+        "a": (ctypes.c_double * 1)(0.0),
+        "b": (ctypes.c_double * 1)(1.0),
+        "c": (ctypes.c_double * 1)(0.0),
+    }
+    arguments[argument] = 0 if argument == "stages" else None
+
+    installed = runge_kutta._LIBRARY.wd_install_runge_kutta(*arguments.values())
+
+    assert installed is None, f"install with {argument} refused did not return null: {installed}"
+    assert not runge_kutta.integrates_here(craft), f"install with {argument} refused still gave the compiled integrator"
 
 
 @pytest.mark.parametrize(

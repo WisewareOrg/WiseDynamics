@@ -12,11 +12,14 @@
 // description of the build facts this library was compiled with, for Python to compare with the ones
 // Basilisk records.
 
+#include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -36,31 +39,31 @@ inline bool isZero(double value) {
 class RungeKutta : public StateVecIntegrator {
   public:
     RungeKutta(DynamicObject* dynamics,
-               std::size_t stageCount,
-               const double* aRowMajor,
-               const double* weights,
-               const double* nodes)
+               std::vector<std::vector<double>> rows,
+               std::vector<double> weights,
+               std::vector<double> nodes)
         : StateVecIntegrator(dynamics),
-          stages(stageCount),
-          a(aRowMajor, aRowMajor + stageCount * stageCount),
-          b(weights, weights + stageCount),
-          c(nodes, nodes + stageCount) {}
+          stages(weights.size()),
+          a(std::move(rows)),
+          b(std::move(weights)),
+          c(std::move(nodes)) {}
 
     // The states are registered when the simulation initialises, before the first step, so the
     // slots are bound once, at the first step.
     void integrate(double currentTime, double timeStep) override {
+        assert(a.size() == stages && c.size() == stages);
         if (slots.empty())
             bind();
         for (auto& slot : slots)
             slot.x0 = slot.data->getStateReference();
         for (std::size_t stage = 0; stage < stages; stage++) {
-            propagate(timeStep, &a[stage * stages], stage);
+            propagate(timeStep, a[stage], stage);
             for (auto* dynamics : dynPtrs)
                 dynamics->equationsOfMotion(currentTime + c[stage] * timeStep, timeStep);
             for (auto& slot : slots)
                 slot.k[stage] = slot.data->getStateDerivReference();
         }
-        propagate(timeStep, b.data(), stages);
+        propagate(timeStep, b, stages);
     }
 
   private:
@@ -84,7 +87,8 @@ class RungeKutta : public StateVecIntegrator {
 
     // Sets every state to x0 + h * sum_j coefficients[j] * k_j over j < maxStage, as
     // svIntegratorRungeKutta::propagateStateWithKVectors does, and to x0 when every coefficient is 0.
-    void propagate(double timeStep, const double* coefficients, std::size_t maxStage) {
+    void propagate(double timeStep, const std::vector<double>& coefficients, std::size_t maxStage) {
+        assert(maxStage <= coefficients.size());
         bool any = false;
         for (std::size_t j = 0; j < maxStage; j++)
             any = any || !isZero(coefficients[j]);
@@ -111,7 +115,8 @@ class RungeKutta : public StateVecIntegrator {
     }
 
     const std::size_t stages;
-    const std::vector<double> a, b, c;
+    const std::vector<std::vector<double>> a;
+    const std::vector<double> b, c;
     std::vector<Slot> slots;
 };
 
@@ -135,6 +140,7 @@ std::string abiJson() {
          << "\"dependencies.eigen.maxStaticAlignBytes\": " << info.eigenMaxStaticAlignBytes << ", "
          << "\"dependencies.eigen.vectorXdSize\": " << info.eigenVectorXdSize << ", "
          << "\"dependencies.eigen.matrix3dSize\": " << info.eigenMatrix3dSize << "}";
+    assert(json.good());
     return json.str();
 }
 
@@ -147,16 +153,28 @@ std::string abi;
 extern "C" {
 
 // Gives `dynamics` an integrator of the `stages`-stage tableau (a row-major stages x stages, b and c
-// of stages each), which `dynamics` then owns, and returns it. Returns nullptr
-// when `dynamics` refuses and deletes it, as one synced to another's integration does. Running out of memory for
-// the tableau ends the process, as it does anywhere in Basilisk.
+// of stages each), which `dynamics` then owns, and returns it. Returns nullptr when an argument is
+// null or `stages` is 0, and when `dynamics` refuses and deletes the integrator, as one synced to
+// another's integration does. Running out of memory for the tableau ends the process, as it does
+// anywhere in Basilisk.
 __attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynamics,
                                                                     std::size_t stages,
                                                                     const double* a,
                                                                     const double* b,
                                                                     const double* c) noexcept {
+    if (dynamics == nullptr || a == nullptr || b == nullptr || c == nullptr || stages == 0)
+        return nullptr;
+    std::vector<std::vector<double>> rows;
+    rows.reserve(stages);
+    for (std::size_t row = 0; row < stages; row++) {
+        rows.emplace_back(a, a + stages);
+        a += stages;
+    }
+    assert(rows.size() == stages);
     auto* owner = static_cast<DynamicObject*>(dynamics);
-    auto* integrator = new wise_dynamics::RungeKutta(owner, stages, a, b, c);
+    auto made = std::make_unique<wise_dynamics::RungeKutta>(owner, std::move(rows), std::vector<double>(b, b + stages),
+                                                            std::vector<double>(c, c + stages));
+    wise_dynamics::RungeKutta* integrator = made.release();
     owner->setIntegrator(integrator);
     return owner->integrator == integrator ? integrator : nullptr;
 }
