@@ -211,9 +211,6 @@ def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(
     _assert_bit_identical(compiled, basilisk)
 
 
-@pytest.mark.unmeasured(
-    reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
-)
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 @pytest.mark.parametrize("vehicle", sorted(VEHICLES))
 def test_a_step_of_the_compiled_integrator_makes_no_native_allocation(
