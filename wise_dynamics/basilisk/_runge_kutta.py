@@ -141,7 +141,7 @@ def install(craft: spacecraft.Spacecraft, tableau: Tableau) -> None:
     Raises:
         TypeError: `craft` is not a Basilisk `Spacecraft`.
         RuntimeError: The spacecraft did not take the integrator, as one whose integration is synced to
-            another's does not.
+            another's does not, or it could not be built.
     """
     if not isinstance(craft, spacecraft.Spacecraft):
         raise TypeError(f"the compiled integrator takes a Basilisk Spacecraft, not {type(craft).__name__}")

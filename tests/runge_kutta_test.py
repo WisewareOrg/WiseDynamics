@@ -30,6 +30,7 @@ The equations of motion are named where a vehicle has effectors; with the hub al
 build inlines them, and the hub's derivatives are the innermost Basilisk frame."""
 
 _BUILD_FACTS = [
+    "build.assertionsDisabled",
     "cxx.layoutCanaries.stdStringSize",
     "cxx.layoutCanaries.stdVectorIntSize",
     "cxx.layoutCanaries.sysModelAlignment",
@@ -352,12 +353,19 @@ def test_a_spacecraft_that_does_not_take_the_integrator_is_refused() -> None:
     assert not runge_kutta.integrates_here(secondary), "the synced spacecraft integrates with the compiled integrator"
 
 
-@pytest.mark.parametrize("argument", ["dynamics", "stages", "a", "b", "c"])
-def test_the_library_refuses_a_null_argument_and_a_tableau_of_no_stage(argument: str) -> None:
-    """Installing with a null address, array or no stage returns null and leaves the spacecraft's integrator alone.
+@pytest.mark.parametrize(
+    ("argument", "value"),
+    [("dynamics", None), ("stages", 0), ("a", None), ("b", None), ("c", None), ("stages", 2**64 - 1)],
+    ids=["dynamics", "no stage", "a", "b", "c", "more stages than a vector holds"],
+)
+def test_the_library_refuses_a_null_argument_and_a_tableau_it_cannot_build(argument: str, value: int | None) -> None:
+    """Installing with a null address or array, no stage, or a tableau it cannot build returns null.
+
+    The spacecraft's integrator is left alone.
 
     Args:
-        argument: The argument of the library's install that is null or zero.
+        argument: The argument of the library's install that is refused.
+        value: Its refused value.
     """
     craft = bsk_spacecraft.Spacecraft()
     arguments: dict[str, Any] = {
@@ -367,12 +375,20 @@ def test_the_library_refuses_a_null_argument_and_a_tableau_of_no_stage(argument:
         "b": (ctypes.c_double * 1)(1.0),
         "c": (ctypes.c_double * 1)(0.0),
     }
-    arguments[argument] = 0 if argument == "stages" else None
+    arguments[argument] = value
 
     installed = runge_kutta._LIBRARY.wd_install_runge_kutta(*arguments.values())
 
     assert installed is None, f"install with {argument} refused did not return null: {installed}"
     assert not runge_kutta.integrates_here(craft), f"install with {argument} refused still gave the compiled integrator"
+
+
+def test_a_spacecraft_with_no_integrator_does_not_integrate_here() -> None:
+    """A spacecraft whose integrator is null answers no, without the library reading through the null."""
+    craft = bsk_spacecraft.Spacecraft()
+    craft.integrator = None
+
+    assert not runge_kutta.integrates_here(craft), "a spacecraft with no integrator integrates with the compiled one"
 
 
 def test_the_library_says_a_null_address_integrates_with_nothing() -> None:
