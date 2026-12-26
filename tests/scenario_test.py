@@ -2,8 +2,10 @@
 
 import contextvars
 import ctypes
+import functools
 import threading
 import weakref
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, override
 
@@ -437,30 +439,55 @@ def test_the_sensors_sample_the_state_the_dynamics_has_just_reached() -> None:
 @pytest.mark.unmeasured(
     reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
 )
-def test_a_tick_of_the_host_makes_no_native_allocation(tmp_path: Path, commanding: type) -> None:
+def test_a_tick_of_the_host_makes_no_native_allocation(tmp_path: Path, commanding: type[Any]) -> None:
     """Basilisk's call into `FswHost` and back, with a build commanding nothing, allocates nothing per tick.
+
+    The call allocates nothing, so the name of the path is shown on a control flight whose build
+    allocates natively at each tick.
 
     Args:
         tmp_path: The test's own temporary directory.
         commanding: The mock build class.
     """
 
-    def fly(ticks: int) -> int:
-        """Fly `ticks` ticks of a build commanding nothing.
+    def flown(build_class: type[Any], ticks: int) -> int:
+        """Fly `ticks` ticks of a build of `build_class` commanding nothing.
 
         Args:
+            build_class: The build's class.
             ticks: The number of ticks to fly.
 
         Returns:
             The ticks the build ran.
         """
-        build = commanding({})
+        build = build_class({})
         scenario = Leo500(ImuSpacecraft())
         scenario.run(FswHost(build, scenario.vehicle), {}, duration_s=ticks * build.period_s)
         return build.ticked
 
+    class Allocating(commanding):
+        """The build commanding nothing, which allocates an array `malloc` serves at each tick."""
+
+        @override
+        def tick(self, t_ns: int, messages_by_role: Mapping[str, Any]) -> Mapping[str, Any]:
+            """Allocate a 1 MiB array, then tick as the build does.
+
+            Args:
+                t_ns: The tick's simulation time, in nanoseconds.
+                messages_by_role: The vehicle's readings by role.
+
+            Returns:
+                The tick's commands.
+            """
+            np.empty(1 << 17)
+            return super().tick(t_ns, messages_by_role)
+
     assert_no_native_allocations_per_tick(
-        fly, within="SwigDirector__SysModel::UpdateState", ticks=100, directory=tmp_path
+        functools.partial(flown, commanding),
+        within="SwigDirector__SysModel::UpdateState",
+        control=functools.partial(flown, Allocating),
+        ticks=100,
+        directory=tmp_path,
     )
 
 

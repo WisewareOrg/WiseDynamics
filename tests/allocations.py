@@ -80,9 +80,8 @@ def _owner(functions: list[str]) -> str:
 def _tracked(fly: Callable[[int], object], ticks: int, file: Path) -> object:
     """Fly `ticks` ticks under memray in a forked child process, which writes the capture and exits.
 
-    This process is never tracked, so memray's allocator hooks never touch it; see
-    `test_a_tracked_flight_runs_in_another_process`. The child holds only the forking thread, so `fly`
-    must not depend on another thread of this process.
+    This process is never tracked, so memray's allocator hooks never touch it. The child holds only the
+    forking thread, so `fly` must not depend on another thread of this process.
 
     Args:
         fly: Builds and runs a fresh simulation for the given number of ticks.
@@ -216,8 +215,8 @@ def _count(stacks: Stacks, within: str, excluding: tuple[str, ...]) -> int:
 
 def _per_tick(
     fly: Callable[[int], object], within: str, excluding: tuple[str, ...], ticks: int, directory: Path
-) -> tuple[float, int, list[object]]:
-    """The allocations per tick under `within` and outside `excluding`, with the evidence a path is named.
+) -> tuple[float, Stacks, Stacks, list[object]]:
+    """The allocations per tick under `within` and outside `excluding`.
 
     Args:
         fly: Builds and runs a fresh simulation for the given number of ticks.
@@ -227,13 +226,32 @@ def _per_tick(
         directory: Where the memray capture files are written and removed.
 
     Returns:
-        The allocations per tick; every allocation the longer flight made under `within`, excluded ones,
-        set-up and Python objects included; and the shorter and the longer tracked flight's `fly` results.
+        The allocations per tick; the shorter and the longer flight's stacks, excluded ones, set-up and
+        Python objects included; and the shorter and the longer tracked flight's `fly` results.
     """
     short, short_result = _stacks(fly, ticks, directory / "short.bin")
     long, long_result = _stacks(fly, 2 * ticks, directory / "long.bin")
     per_tick = (_count(_native(long), within, excluding) - _count(_native(short), within, excluding)) / ticks
-    return per_tick, _count(long, within, ()), [short_result, long_result]
+    return per_tick, short, long, [short_result, long_result]
+
+
+def _added_by_control(
+    control: Callable[[int], object], measured: Stacks, within: str, ticks: int, directory: Path
+) -> int:
+    """The native allocations under `within` that a tracked flight of `control` makes beyond the measured path's.
+
+    Args:
+        control: A flight of the path that allocates natively under `within` each tick.
+        measured: The stacks of a tracked flight of the measured path, of `ticks` ticks.
+        within: The function name that names the path.
+        ticks: The number of ticks to fly.
+        directory: Where the memray capture file is written and removed.
+
+    Returns:
+        The control flight's native allocations with `within` on their stack, less the measured flight's.
+    """
+    stacks, _ = _stacks(control, ticks, directory / "control.bin")
+    return _count(_native(stacks), within, ()) - _count(_native(measured), within, ())
 
 
 def assert_no_native_allocations_per_tick(
@@ -243,13 +261,19 @@ def assert_no_native_allocations_per_tick(
     excluding: Iterable[str] = (),
     ticks: int,
     directory: Path,
+    control: Callable[[int], object] | None = None,
 ) -> None:
     """Fail unless a code path ran, is named by `within`, and made no native allocation per tick.
 
     memray sees only allocations, so `fly` returns how many times the path ran, which the caller counts,
-    and each tracked flight's count must be above 0. The path is shown to be named by `within` when at
-    least one allocation of the longer flight, set-up or excluded ones included, has the function
-    `within` on its stack.
+    and each tracked flight's count must be above 0. Without `control`, the path is shown to be named by
+    `within` when at least one allocation of the longer flight, set-up or excluded ones included, has the
+    function `within` on its stack. A path that allocates nothing leaves no such allocation, so its caller
+    passes `control`: the same path made to allocate natively under `within` each tick. The path is then
+    shown to be named when a tracked flight of `control` makes at least one native allocation a tick with
+    `within` on its stack beyond those of the measured flight of as many ticks, so a function that is not on
+    the path fails however much it allocates itself. The control's allocations are never part of the
+    measured count.
 
     Args:
         fly: Builds and runs a fresh simulation for the given number of ticks, and returns how many
@@ -258,17 +282,25 @@ def assert_no_native_allocations_per_tick(
         excluding: Function names the path calls but does not own.
         ticks: The number of ticks of the shorter flight.
         directory: Where the memray capture files are written and removed.
+        control: Flies the path as `fly` does, with a native allocation under `within` each tick.
 
     Raises:
-        AssertionError: A flight reported that the path never ran, no allocation has `within` on its
-            stack, or the path allocates per tick.
+        AssertionError: A flight reported that the path never ran; no allocation has `within` on its
+            stack, or, with `control`, the control adds fewer than one a tick under it; or the path
+            allocates per tick.
     """
-    per_tick, named, runs = _per_tick(fly, within, _names(excluding), ticks, directory)
+    per_tick, short, long, runs = _per_tick(fly, within, _names(excluding), ticks, directory)
     if not all(runs):
         raise AssertionError(f"the path {within!r} never ran in a flight: it ran {runs} times")
-    if not named:
+    if control is None:
+        if not _count(long, within, ()):
+            raise AssertionError(
+                f"no allocation has {within!r} on its stack: the name is wrong, or the path allocates nothing at all"
+            )
+    elif (added := _added_by_control(control, short, within, ticks, directory)) < ticks:
         raise AssertionError(
-            f"no allocation has {within!r} on its stack: the name is wrong, or the path allocates nothing at all"
+            f"the control flight adds {added} native allocations under {within!r} in {ticks} ticks, fewer than "
+            "one a tick: the name is wrong or not on the path, or the control does not allocate under it"
         )
     if per_tick != 0.0:
         raise AssertionError(f"the path {within!r} makes {per_tick} native allocations per tick")
