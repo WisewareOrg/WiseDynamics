@@ -3,6 +3,9 @@
 import ctypes
 import importlib.util
 import json
+import subprocess
+import sys
+import types
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -22,6 +25,9 @@ from wise_dynamics.basilisk import _runge_kutta as runge_kutta
 from wise_dynamics.basilisk.scenarios import SCENARIOS
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 from wise_dynamics.basilisk.vehicles import VEHICLES
+
+# A child imports Basilisk and loads the library, which the sanitized build slows several times over.
+_CHILD_TIMEOUT_S = 300.0
 
 _BASILISK_ALLOCATING_IN_A_STEP = ["HubEffector::computeHubOnlyDerivatives", "Spacecraft::equationsOfMotion"]
 """The Basilisk functions an integrator step calls that allocate per step, by Basilisk's own doing.
@@ -359,6 +365,54 @@ def test_a_spacecraft_that_does_not_take_the_integrator_is_refused() -> None:
     assert not runge_kutta.integrates_here(secondary), "the synced spacecraft integrates with the compiled integrator"
 
 
+def _in_a_child(case: types.FunctionType, *arguments: object) -> subprocess.CompletedProcess[str]:
+    """Run `case(*arguments)` in a fresh interpreter, so a library that crashes on it fails that case alone.
+
+    Args:
+        case: A function of this module, whose result is JSON.
+        *arguments: Its arguments, each JSON.
+
+    Returns:
+        The finished child: its exit code, its stderr, and the JSON of what `case` returned as its stdout's last line.
+    """
+    script = (
+        f"import json, sys; from {__name__} import {case.__name__} as case; "
+        "print(json.dumps(case(*json.loads(sys.argv[1]))))"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", script, json.dumps(arguments)],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=Path(__file__).resolve().parents[1],
+        timeout=_CHILD_TIMEOUT_S,
+    )
+
+
+def _install_refusing(argument: str, value: int | None) -> dict[str, Any]:
+    """Install on a fresh spacecraft with `argument` given `value` and every other argument valid.
+
+    Args:
+        argument: The argument of the library's install that is refused.
+        value: Its refused value.
+
+    Returns:
+        What the install returned, as `installed`, and whether the spacecraft then integrates here, as
+        `integrates_here`.
+    """
+    craft = bsk_spacecraft.Spacecraft()
+    arguments: dict[str, Any] = {
+        "dynamics": runge_kutta._address(craft),
+        "stages": 1,
+        "a": (ctypes.c_double * 1)(0.0),
+        "b": (ctypes.c_double * 1)(1.0),
+        "c": (ctypes.c_double * 1)(0.0),
+    }
+    arguments[argument] = value
+    installed = runge_kutta._LIBRARY.wd_install_runge_kutta(*arguments.values())
+    return {"installed": installed, "integrates_here": runge_kutta.integrates_here(craft)}
+
+
 @pytest.mark.parametrize(
     ("argument", "value"),
     [("dynamics", None), ("stages", 0), ("a", None), ("b", None), ("c", None), ("stages", 2**64 - 1)],
@@ -373,33 +427,54 @@ def test_the_library_refuses_a_null_argument_and_a_tableau_it_cannot_build(argum
         argument: The argument of the library's install that is refused.
         value: Its refused value.
     """
+    child = _in_a_child(_install_refusing, argument, value)
+
+    assert child.returncode == 0, (
+        f"install with {argument} refused ended its process with {child.returncode}: {child.stderr}"
+    )
+    refused = json.loads(child.stdout.splitlines()[-1])
+    assert refused["installed"] is None, f"install with {argument} refused did not return null: {refused['installed']}"
+    assert not refused["integrates_here"], f"install with {argument} refused still gave the compiled integrator"
+
+
+def _integrates_here_with_no_integrator() -> bool:
+    """Whether a spacecraft whose integrator is null integrates here.
+
+    Returns:
+        The library's answer.
+    """
     craft = bsk_spacecraft.Spacecraft()
-    arguments: dict[str, Any] = {
-        "dynamics": runge_kutta._address(craft),
-        "stages": 1,
-        "a": (ctypes.c_double * 1)(0.0),
-        "b": (ctypes.c_double * 1)(1.0),
-        "c": (ctypes.c_double * 1)(0.0),
-    }
-    arguments[argument] = value
-
-    installed = runge_kutta._LIBRARY.wd_install_runge_kutta(*arguments.values())
-
-    assert installed is None, f"install with {argument} refused did not return null: {installed}"
-    assert not runge_kutta.integrates_here(craft), f"install with {argument} refused still gave the compiled integrator"
+    craft.integrator = None
+    return runge_kutta.integrates_here(craft)
 
 
 def test_a_spacecraft_with_no_integrator_does_not_integrate_here() -> None:
     """A spacecraft whose integrator is null answers no, without the library reading through the null."""
-    craft = bsk_spacecraft.Spacecraft()
-    craft.integrator = None
+    child = _in_a_child(_integrates_here_with_no_integrator)
 
-    assert not runge_kutta.integrates_here(craft), "a spacecraft with no integrator integrates with the compiled one"
+    assert child.returncode == 0, f"asking with no integrator ended its process with {child.returncode}: {child.stderr}"
+    assert not json.loads(child.stdout.splitlines()[-1]), (
+        "a spacecraft with no integrator integrates with the compiled one"
+    )
+
+
+def _a_null_address_integrates_here() -> bool:
+    """Whether the library says a null address integrates with the compiled integrator.
+
+    Returns:
+        The library's answer.
+    """
+    return runge_kutta._LIBRARY.wd_integrates_here(None)
 
 
 def test_the_library_says_a_null_address_integrates_with_nothing() -> None:
     """Asking the library whether a null address integrates with the compiled integrator says no."""
-    assert not runge_kutta._LIBRARY.wd_integrates_here(None), "a null address integrates with the compiled integrator"
+    child = _in_a_child(_a_null_address_integrates_here)
+
+    assert child.returncode == 0, (
+        f"asking about a null address ended its process with {child.returncode}: {child.stderr}"
+    )
+    assert not json.loads(child.stdout.splitlines()[-1]), "a null address integrates with the compiled integrator"
 
 
 @pytest.mark.parametrize(
