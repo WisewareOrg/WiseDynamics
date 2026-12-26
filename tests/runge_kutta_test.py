@@ -365,6 +365,9 @@ def test_a_spacecraft_that_does_not_take_the_integrator_is_refused() -> None:
 def _in_a_child(case: types.FunctionType, *arguments: object) -> subprocess.CompletedProcess[str]:
     """Run `case(*arguments)` in a fresh interpreter, so a library that crashes on it fails that case alone.
 
+    The child imports the package the environment installs, as this process does: the repository root, which holds
+    `tests`, goes after the installed packages, so the source checkout's `wise_dynamics` never shadows a pinned install.
+
     Args:
         case: A function of this module, whose result is JSON.
         *arguments: Its arguments, each JSON.
@@ -372,16 +375,17 @@ def _in_a_child(case: types.FunctionType, *arguments: object) -> subprocess.Comp
     Returns:
         The finished child: its exit code, its stderr, and the JSON of what `case` returned as its stdout's last line.
     """
+    root = Path(__file__).resolve().parents[1]
     script = (
-        f"import json, sys; from {__name__} import {case.__name__} as case; "
+        f"import json, sys; sys.path.append({str(root)!r}); from {__name__} import {case.__name__} as case; "
         "print(json.dumps(case(*json.loads(sys.argv[1]))))"
     )
     return subprocess.run(
-        [sys.executable, "-c", script, json.dumps(arguments)],
+        [sys.executable, "-P", "-c", script, json.dumps(arguments)],
         capture_output=True,
         text=True,
         check=False,
-        cwd=Path(__file__).resolve().parents[1],
+        cwd=root,
         timeout=_CHILD_TIMEOUT_S,
     )
 
