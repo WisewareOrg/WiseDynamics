@@ -374,6 +374,11 @@ def test_the_library_refuses_a_null_argument_and_a_tableau_of_no_stage(argument:
     assert not runge_kutta.integrates_here(craft), f"install with {argument} refused still gave the compiled integrator"
 
 
+def test_the_library_says_a_null_address_integrates_with_nothing() -> None:
+    """Asking the library whether a null address integrates with the compiled integrator says no."""
+    assert not runge_kutta._LIBRARY.wd_integrates_here(None), "a null address integrates with the compiled integrator"
+
+
 @pytest.mark.parametrize(
     "call",
     [lambda craft: runge_kutta.install(craft, scenario._RK4), runge_kutta.integrates_here],

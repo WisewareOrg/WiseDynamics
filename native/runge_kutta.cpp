@@ -125,21 +125,21 @@ class RungeKutta : public StateVecIntegrator {
 std::string abiJson() {
     const bsk::abi::CxxAbiInfo info = bsk::abi::createCxxAbiInfo();
     std::ostringstream json;
-    json << "{"
-         << "\"target.architecture\": \"" << info.targetArchitecture << "\", "
-         << "\"target.instructionSet\": \"" << info.instructionSet << "\", "
-         << "\"cxx.standardLibrary.useCxx11Abi\": " << info.libstdcxxUseCxx11Abi << ", "
-         << "\"cxx.layoutCanaries.stdStringSize\": " << info.stdStringSize << ", "
-         << "\"cxx.layoutCanaries.stdVectorIntSize\": " << info.stdVectorIntSize << ", "
-         << "\"cxx.layoutCanaries.sysModelSize\": " << info.sysModelSize << ", "
-         << "\"cxx.layoutCanaries.sysModelAlignment\": " << info.sysModelAlignment << ", "
-         << "\"dependencies.eigen.version\": \"" << EIGEN_WORLD_VERSION << "." << EIGEN_MAJOR_VERSION << "."
-         << EIGEN_MINOR_VERSION << "\", "
-         << "\"dependencies.eigen.vectorization\": \"" << info.eigenVectorization << "\", "
-         << "\"dependencies.eigen.maxAlignBytes\": " << info.eigenMaxAlignBytes << ", "
-         << "\"dependencies.eigen.maxStaticAlignBytes\": " << info.eigenMaxStaticAlignBytes << ", "
-         << "\"dependencies.eigen.vectorXdSize\": " << info.eigenVectorXdSize << ", "
-         << "\"dependencies.eigen.matrix3dSize\": " << info.eigenMatrix3dSize << "}";
+    static_cast<void>(json << "{"
+                           << "\"target.architecture\": \"" << info.targetArchitecture << "\", "
+                           << "\"target.instructionSet\": \"" << info.instructionSet << "\", "
+                           << "\"cxx.standardLibrary.useCxx11Abi\": " << info.libstdcxxUseCxx11Abi << ", "
+                           << "\"cxx.layoutCanaries.stdStringSize\": " << info.stdStringSize << ", "
+                           << "\"cxx.layoutCanaries.stdVectorIntSize\": " << info.stdVectorIntSize << ", "
+                           << "\"cxx.layoutCanaries.sysModelSize\": " << info.sysModelSize << ", "
+                           << "\"cxx.layoutCanaries.sysModelAlignment\": " << info.sysModelAlignment << ", "
+                           << "\"dependencies.eigen.version\": \"" << EIGEN_WORLD_VERSION << "." << EIGEN_MAJOR_VERSION
+                           << "." << EIGEN_MINOR_VERSION << "\", "
+                           << "\"dependencies.eigen.vectorization\": \"" << info.eigenVectorization << "\", "
+                           << "\"dependencies.eigen.maxAlignBytes\": " << info.eigenMaxAlignBytes << ", "
+                           << "\"dependencies.eigen.maxStaticAlignBytes\": " << info.eigenMaxStaticAlignBytes << ", "
+                           << "\"dependencies.eigen.vectorXdSize\": " << info.eigenVectorXdSize << ", "
+                           << "\"dependencies.eigen.matrix3dSize\": " << info.eigenMatrix3dSize << "}");
     assert(json.good());
     return json.str();
 }
@@ -167,7 +167,7 @@ __attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynami
     std::vector<std::vector<double>> rows;
     rows.reserve(stages);
     for (std::size_t row = 0; row < stages; row++) {
-        rows.emplace_back(a, a + stages);
+        rows.push_back(std::vector<double>(a, a + stages));
         a += stages;
     }
     assert(rows.size() == stages);
@@ -179,8 +179,11 @@ __attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynami
     return owner->integrator == integrator ? integrator : nullptr;
 }
 
-// Whether `dynamics` integrates with this library's integrator; another integrator's object fails the cast.
+// Whether `dynamics` integrates with this library's integrator; another integrator's object fails the cast, and
+// a null `dynamics` integrates with nothing.
 __attribute__((visibility("default"))) bool wd_integrates_here(void* dynamics) noexcept {
+    if (dynamics == nullptr)
+        return false;
     try {
         (void)dynamic_cast<wise_dynamics::RungeKutta&>(*static_cast<DynamicObject*>(dynamics)->integrator);
         return true;
