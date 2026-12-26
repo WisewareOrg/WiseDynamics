@@ -72,10 +72,9 @@ pins `uv` and the C and C++ compiler, and `mise.lock` locks their downloads. The
 language the `codeql-matrix` job names, and the `codeql` job uploads each analysis.
 The branch name, pull request title and repository floor are `wise-ci` checks too.
 
-`checks.yml` runs the `pytest` job: `uv run pytest`, the full suite, against the project installed from the
-commit, as a git pin, which is how a consumer installs it. The suite also runs under coverage in the `wise-ci`
-entry, against the editable checkout; the `pytest` job is the only run that holds the installed package and its
-recorded commit (`WISE_DYNAMICS_EXPECT_INSTALL=pinned`), and it is the one without coverage's tracing.
+`checks.yml` runs the `pytest` job: `uv run pytest` against the project installed from the commit as a git pin,
+with `WISE_DYNAMICS_EXPECT_INSTALL=pinned`, so the suite fails if it runs the editable checkout instead. Which tests
+each run holds, and against which build, is in [`docs/TESTING.md`](docs/TESTING.md).
 
 Locally, run `uv run --locked wise-ci` and `uv run pytest`. The type check resolves the `notebook` extra
 through the `dev` group, so no extra flag is needed.

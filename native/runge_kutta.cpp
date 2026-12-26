@@ -52,8 +52,8 @@ std::vector<std::vector<double>> rowsBelowDiagonal(const double* a, std::size_t 
 
 class RungeKutta : public StateVecIntegrator {
   public:
-    // The integrator of the `stages`-stage tableau: `matrix` row-major stages x stages, `weights` and `nodes` of
-    // stages each.
+    // The integrator of the `stageCount`-stage tableau: `matrix` row-major stageCount x stageCount, `weights` and
+    // `nodes` of stageCount each.
     RungeKutta(DynamicObject* dynamics,
                std::size_t stageCount,
                const double* matrix,

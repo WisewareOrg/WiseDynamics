@@ -292,15 +292,16 @@ def assert_no_native_allocations_per_tick(
     per_tick, short, long, runs = _per_tick(fly, within, _names(excluding), ticks, directory)
     if not all(runs):
         raise AssertionError(f"the path {within!r} never ran in a flight: it ran {runs} times")
-    if control is None:
-        if not _count(long, within, ()):
+    if control is not None:
+        added = _added_by_control(control, short, within, ticks, directory)
+        if added < ticks:
             raise AssertionError(
-                f"no allocation has {within!r} on its stack: the name is wrong, or the path allocates nothing at all"
+                f"the control flight adds {added} native allocations under {within!r} in {ticks} ticks, fewer than "
+                "one a tick: the name is wrong or not on the path, or the control does not allocate under it"
             )
-    elif (added := _added_by_control(control, short, within, ticks, directory)) < ticks:
+    elif not _count(long, within, ()):
         raise AssertionError(
-            f"the control flight adds {added} native allocations under {within!r} in {ticks} ticks, fewer than "
-            "one a tick: the name is wrong or not on the path, or the control does not allocate under it"
+            f"no allocation has {within!r} on its stack: the name is wrong, or the path allocates nothing at all"
         )
     if per_tick != 0.0:
         raise AssertionError(f"the path {within!r} makes {per_tick} native allocations per tick")

@@ -30,8 +30,8 @@ A test marked `unmeasured` is left out of the C and C++ measured run, which buil
 and with coverage counters. Its verdict is about the shipped build's arithmetic or allocations, which the instrumented
 build does not share: the parity tests, and the allocation tests, since memray counts `malloc` and under
 AddressSanitizer `operator new` goes to the sanitizer's allocator. Each mark gives its own reason. A marked test still
-runs in every other run below, and a line or branch of the integrator that only a marked test reaches fails the
-coverage read of the measured run.
+runs in the Python check and in the `checks.yml` `pytest` job, and a line or branch of the integrator that only a
+marked test reaches fails the coverage read of the measured run.
 
 ## Test plumbing
 
@@ -46,12 +46,12 @@ request's description with the seed, the command and the result. A mock that one
 Every test runs on every change, again when it is merged, and on `main` every week. No test runs only before a
 release: a release is cut from a revision on which all of them have passed (TST-7).
 
-| Run | When | Tests | Configuration |
+| Run | When | Tests | Built as |
 |---|---|---|---|
-| `wise-ci` job, Python check | Every pull request and merge-queue entry, every push to `main`, and weekly | Every test | The editable checkout, under coverage.py with branch coverage, which fails under 100 % of the product code |
-| `wise-ci` job, C and C++ check, the `[cpp] test` command | As above | Every test not marked `unmeasured` | Twice: with AddressSanitizer and UndefinedBehaviorSanitizer in a fresh worktree of the tracked files, then with coverage counters in the tree, which gcovr fails under 100 % of the integrator's lines and branches |
-| `codeql (c-cpp, manual)` job | As above | Every test not marked `unmeasured` | The `[cpp] test` command, plain, under CodeQL's tracer; a failing test fails the job |
-| `checks.yml` `pytest` job | Every pull request and merge-queue entry, and every push to `main` | Every test | The package installed from the commit as a git pin, as a consumer installs it, with no coverage tracing; `WISE_DYNAMICS_EXPECT_INSTALL=pinned` makes the suite fail if the editable checkout is what it runs |
+| `wise-ci` job, Python check | Every pull request and merge-queue entry, every push to `main`, and weekly | Every test | The editable checkout, under coverage |
+| `wise-ci` job, C and C++ check, the `[cpp] test` command | As above | Every test not marked `unmeasured` | The integrator built twice, with the sanitizers and with coverage counters |
+| `codeql (c-cpp, manual)` job | As above | Every test not marked `unmeasured` | The `[cpp] test` command's build, under CodeQL's tracer |
+| `checks.yml` `pytest` job | Every pull request and merge-queue entry, and every push to `main` | Every test | The package installed from the commit as a git pin, as a consumer installs it |
 
-Locally, `uv run pytest` runs every test against the editable checkout, and `uv run --locked wise-ci` runs every
-check, the two runs of the `wise-ci` job included.
+How each check works is in wise-ci's documentation of it (`wise_ci/python/README.md`, `wise_ci/cpp/README.md`);
+how to run the checks, here and locally, is in the README's "Recipes and CI".
