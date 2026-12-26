@@ -6,7 +6,7 @@ and its recorded fields.
 
 import inspect
 from collections.abc import Callable
-from typing import TypedDict
+from typing import TypedDict, override
 
 import numpy as np
 import pytest
@@ -15,7 +15,7 @@ from Basilisk.architecture import sysModel
 from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
-from wise_dynamics.basilisk.vehicles.imu_spacecraft import Vector3
+from wise_dynamics.basilisk.vehicles.imu_spacecraft import ImuSpacecraftKeywords, Vector3
 
 
 class _Dispersed(TypedDict):
@@ -249,7 +249,8 @@ class _Tracker(sysModel.SysModel):
         self.tracking = tracking
         self.read: list[dict[str, np.ndarray]] = []
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Read the tracking.
 
         Args:
@@ -269,3 +270,13 @@ def test_a_ground_reads_through_tracking_the_recorded_truth_of_its_instant() -> 
         assert np.allclose(state["q_BN"], datasets["truth/q_BN"][0][k], rtol=0, atol=1e-15)
         assert np.array_equal(state["r_N"], datasets["truth/r_N"][0][k])
         assert np.array_equal(state["v_N"], datasets["truth/v_N"][0][k])
+
+
+def test_the_keywords_a_subclass_passes_on_are_the_ones_the_spacecraft_takes() -> None:
+    """`ImuSpacecraftKeywords` names every keyword `ImuSpacecraft` takes, and no other."""
+    parameters = inspect.signature(ImuSpacecraft.__init__).parameters.values()
+    taken = {parameter.name for parameter in parameters if parameter.kind is inspect.Parameter.KEYWORD_ONLY}
+
+    named = set(ImuSpacecraftKeywords.__annotations__)
+
+    assert named == taken

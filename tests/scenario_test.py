@@ -5,7 +5,7 @@ import ctypes
 import threading
 import weakref
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 import numpy as np
 import pytest
@@ -39,7 +39,7 @@ def _guidance() -> tuple[Guidance, dict[str, tuple[Any, str, str]]]:
 def test_the_scenario_base_class_cannot_be_built() -> None:
     """`Scenario` itself is abstract: building it raises, so no scenario is flown without its dispersion."""
     with pytest.raises(TypeError, match="abstract"):
-        Scenario(ImuSpacecraft())  # ty: ignore[abstract-class-instantiation]
+        Scenario(ImuSpacecraft())  # ty: ignore[abstract-class-instantiation] -- the refusal is what is tested
 
 
 def test_a_run_records_the_vehicle_and_fsw_fields_at_every_dynamics_step() -> None:
@@ -56,9 +56,9 @@ def test_a_run_records_the_vehicle_and_fsw_fields_at_every_dynamics_step() -> No
     for name, (_, _, field_units) in fields.items():
         assert datasets[name][0].shape == (51, widths.get(name, 3)), name
         assert datasets[name][1] == field_units
-    sigma_rn, units = datasets["guidance/sigma_RN"]
+    sigma_RN, units = datasets["guidance/sigma_RN"]  # noqa: N806 -- frame-suffix name
     assert units == "MRP"
-    assert np.allclose(sigma_rn[-1], GUIDANCE_SIGMA_RN)
+    assert np.allclose(sigma_RN[-1], GUIDANCE_SIGMA_RN)
 
 
 def test_hi_gives_the_vehicle_that_runs_basilisks_rkf78_at_its_tolerances(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -219,7 +219,8 @@ class _Stepping(sysModel.SysModel):
         self.read_ns: list[int] = []
         self.output_msg = messaging.NavAttMsg()
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Note the call time and the IMU output's write time, and write the call time plus 100 s.
 
         Args:
@@ -282,7 +283,8 @@ class _Marker(sysModel.SysModel):
         super().__init__()
         self.name, self.order, self.period_s = name, order, period_s
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Note the call.
 
         Args:
@@ -335,7 +337,8 @@ class _Stopping(_Marker):
         super().__init__("ground", order)
         self.scenario, self.at_ns = scenario, at_ns
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Note the call, and stop the ground's task at `at_ns`.
 
         Args:
@@ -359,7 +362,8 @@ def test_a_ground_that_stops_is_not_called_again_while_the_flight_software_runs_
 class _StoppingThenRaising(_Stopping):
     """A ground that stops its own task at its call at a given time, then raises."""
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Stop the ground's task at `at_ns`, then raise there.
 
         Args:
@@ -479,7 +483,8 @@ class _Remembering(sysModel.SysModel):
         self._local = threading.local()
         self._context: contextvars.ContextVar[int] = contextvars.ContextVar(f"context_{id(self)}")
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Record the thread-local and the context value, then set both to this step's time.
 
         Args:
@@ -554,7 +559,8 @@ class _Raising(_Remembering):
 
     marker: weakref.ref
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Raise at 1 s.
 
         Args:
@@ -589,7 +595,8 @@ def test_a_run_that_raises_clears_the_thread_state_it_held_and_leaves_it_behind(
 class _RaisingAtReset(_Remembering):
     """A Python ground that raises at reset, before the run's thread state is taken."""
 
-    def Reset(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def Reset(self, CurrentSimNanos: int) -> None:
         """Raise.
 
         Args:
@@ -651,7 +658,8 @@ def test_the_thread_state_is_given_back_once_at_the_stop_time(monkeypatch: pytes
     class _Counting(ThreadStateHold):
         """The hold, noting the time of each call to its `UpdateState`."""
 
-        def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+        @override
+        def UpdateState(self, CurrentSimNanos: int) -> None:
             """Note the call's time, then give the thread state back.
 
             Args:

@@ -93,7 +93,9 @@ def test_disperse_draws_only_the_placement_and_leaves_the_vehicle_nominal() -> N
     rng = np.random.default_rng(7)
     turn = Rotation.from_rotvec(rng.normal(0.0, 0.01, size=3) * 4.0 / 1.14)
     nominal_attitude = Rotation.from_quat(Leo500.q0_BN, scalar_first=True)
-    expected = {"q0_BN": (nominal_attitude * turn).as_quat(canonical=True, scalar_first=True)}  # ty: ignore[missing-union-attribute]
+    turned = nominal_attitude * turn
+    assert isinstance(turned, Rotation)
+    expected = {"q0_BN": turned.as_quat(canonical=True, scalar_first=True)}
     expected["omega0_BN_B_rad_s"] = np.asarray(Leo500.omega0_BN_B_rad_s) + rng.normal(0.0, 0.2 * D2R, size=3)
     assert list(draws) == list(expected)
     for name, value in expected.items():
@@ -117,7 +119,9 @@ def test_disperse_case_draws_the_placement_then_the_vehicle_in_place_and_records
     rng = np.random.default_rng(initial_conditions_seed)
     turn = Rotation.from_rotvec(rng.normal(0.0, 0.01, size=3) * 4.0 / 1.14)
     nominal_attitude = Rotation.from_quat(Leo500.q0_BN, scalar_first=True)
-    expected = {"q0_BN": (nominal_attitude * turn).as_quat(canonical=True, scalar_first=True)}  # ty: ignore[missing-union-attribute]
+    turned = nominal_attitude * turn
+    assert isinstance(turned, Rotation)
+    expected = {"q0_BN": turned.as_quat(canonical=True, scalar_first=True)}
     for name, nominal, std in (
         ("omega0_BN_B_rad_s", Leo500.omega0_BN_B_rad_s, 0.2 * D2R),
         ("gyro_bias_P_rad_s", ImuSpacecraft.gyro_bias_P_rad_s, 1e-4),
@@ -155,6 +159,10 @@ def test_the_attitude_dispersion_matches_an_additive_mrp_dispersion() -> None:
         dispersed.append(Rotation.from_quat(draws["q0_BN"], scalar_first=True))
     dispersed = Rotation.concatenate(dispersed)
 
-    additive_std = (nominal.inv() * additive).as_rotvec().std(axis=0)  # ty: ignore[missing-union-attribute]
-    dispersed_std = (nominal.inv() * dispersed).as_rotvec().std(axis=0)  # ty: ignore[missing-union-attribute]
+    additive_turns = nominal.inv() * additive
+    dispersed_turns = nominal.inv() * dispersed
+    assert isinstance(additive_turns, Rotation)
+    assert isinstance(dispersed_turns, Rotation)
+    additive_std = additive_turns.as_rotvec().std(axis=0)
+    dispersed_std = dispersed_turns.as_rotvec().std(axis=0)
     assert dispersed_std == pytest.approx(additive_std, rel=0.07)

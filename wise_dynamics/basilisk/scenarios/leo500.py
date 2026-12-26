@@ -88,7 +88,9 @@ class Leo500(Scenario):
         """
         turn = Rotation.from_rotvec(rng.normal(0.0, 0.01, size=3) * _ATTITUDE_ROTVEC_PER_DRAW)
         nominal = Rotation.from_quat(type(self).q0_BN, scalar_first=True)
-        self.q0_BN = (nominal * turn).as_quat(canonical=True, scalar_first=True)  # ty: ignore[missing-union-attribute]
+        turned = nominal * turn
+        assert isinstance(turned, Rotation)
+        self.q0_BN = turned.as_quat(canonical=True, scalar_first=True)
         self.omega0_BN_B_rad_s = np.asarray(type(self).omega0_BN_B_rad_s) + rng.normal(0.0, 0.2 * D2R, size=3)
         self._set_initial_state()
         return {"q0_BN": self.q0_BN, "omega0_BN_B_rad_s": self.omega0_BN_B_rad_s}
@@ -105,11 +107,11 @@ class Leo500(Scenario):
         elements.a, elements.e = self.semi_major_axis_m, self.eccentricity
         elements.i, elements.Omega = self.inclination_rad, self.raan_rad
         elements.omega, elements.f = self.arg_periapsis_rad, self.true_anomaly_rad
-        r_n, v_n = orbitalMotion.elem2rv(self.mu_m3_s2["earth"], elements)
+        r_N, v_N = orbitalMotion.elem2rv(self.mu_m3_s2["earth"], elements)  # noqa: N806 -- frame-suffix name
         return {
             "q0_BN": np.asarray(self.q0_BN, dtype=float),
-            "r0_N": np.asarray(r_n, dtype=float),
-            "v0_N": np.asarray(v_n, dtype=float),
+            "r0_N": np.asarray(r_N, dtype=float),
+            "v0_N": np.asarray(v_N, dtype=float),
             "omega0_BN_B": np.asarray(self.omega0_BN_B_rad_s, dtype=float),
         }
 

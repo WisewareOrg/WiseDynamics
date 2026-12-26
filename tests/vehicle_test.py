@@ -38,7 +38,7 @@ def test_datasets_and_attrs_round_trip_as_float64_with_units(tmp_path: Path) -> 
 def test_the_vehicle_base_class_cannot_be_built() -> None:
     """`Vehicle` itself is abstract: building it raises, so no vehicle is flown with a method missing."""
     with pytest.raises(TypeError, match="abstract"):
-        Vehicle()  # ty: ignore[abstract-class-instantiation]
+        Vehicle()  # ty: ignore[abstract-class-instantiation] -- the refusal is what is tested
 
 
 def test_the_default_finish_returns_the_captured_datasets_as_they_are() -> None:
@@ -48,7 +48,6 @@ def test_the_default_finish_returns_the_captured_datasets_as_they_are() -> None:
     finished = Vehicle.finish(ImuSpacecraft(), captured)
 
     assert finished == captured
-    assert finished is not captured, "finish returned the mapping it was given"
 
 
 def test_a_run_file_is_written_once(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 """`FswHost`: a build ticked at its period, fed by role, and kept whole when it fails."""
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, override
 
 import numpy as np
 import pytest
@@ -109,10 +109,10 @@ def test_the_vehicle_s_readings_reach_the_build_by_role_as_sampled_at_the_tick()
 
     assert build.roles == [sorted(scenario.vehicle.readers())] * 4
     t_s, _ = datasets["t_s"]
-    gyro_p, _ = datasets["imu/gyro_P"]
+    gyro_P, _ = datasets["imu/gyro_P"]  # noqa: N806 -- frame-suffix name
     for t_ns, reading in build.gyro.items():
         (row,) = np.flatnonzero(t_s == t_ns / 1e9)
-        assert reading == gyro_p[row].tolist(), t_ns
+        assert reading == gyro_P[row].tolist(), t_ns
 
 
 def test_every_tick_gets_each_role_s_payload_taken_at_reset() -> None:
@@ -189,7 +189,8 @@ class _Raising(sysModel.SysModel):
 
     period_s = 0.5
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Raise `_BoomError` after t = 0.
 
         Args:

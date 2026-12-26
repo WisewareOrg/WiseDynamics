@@ -11,6 +11,7 @@ import Basilisk
 import numpy as np
 import pytest
 from Basilisk.architecture import messaging
+from Basilisk.architecture.messaging.SpicePlanetStateMsgPayload import SpicePlanetStateMsgPayload
 from Basilisk.simulation import gravityEffector, svIntegrators
 from Basilisk.simulation import spacecraft as bsk_spacecraft
 
@@ -163,7 +164,7 @@ class _WithMovingMoon(Leo500):
         """
         super().__init__(vehicle)
         moon = self._gravity.createMoon()
-        state = messaging.SpicePlanetStateMsgPayload()  # ty: ignore[not-callable]
+        state = SpicePlanetStateMsgPayload()
         state.PositionVector = [3.84e8, 0.0, 0.0]
         state.VelocityVector = [0.0, 1.0e3, 0.0]
         self._moon_state = messaging.SpicePlanetStateMsg().write(state)

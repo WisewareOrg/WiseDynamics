@@ -16,11 +16,11 @@ from wise_dynamics.basilisk._thread_state import ThreadStateHold
 from wise_dynamics.basilisk.fsw_host import FswHost
 from wise_dynamics.basilisk.vehicle import Vehicle
 
-__all__ = ["FlightModule", "Scenario"]
+__all__ = ["PeriodicModule", "Scenario"]
 
 
-class FlightModule(Protocol):
-    """A Basilisk module a scenario runs as flight software or as the ground."""
+class PeriodicModule(Protocol):
+    """A Basilisk module that runs at a period: a scenario runs one as flight software and one as the ground."""
 
     @property
     def period_s(self) -> float:
@@ -194,11 +194,11 @@ class Scenario(ABC):
 
     def run(
         self,
-        fsw_module: FlightModule,
+        fsw_module: PeriodicModule,
         fsw_fields: Mapping[str, tuple[Any, str, str]],
         *,
         duration_s: float,
-        ground: FlightModule | None = None,
+        ground: PeriodicModule | None = None,
     ) -> dict[str, tuple[np.ndarray, str]]:
         """Run the vehicles with one flight-software module and record them all.
 

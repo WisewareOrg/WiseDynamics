@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 from Basilisk.architecture import sysModel
 
@@ -84,7 +84,8 @@ class FswHost(sysModel.SysModel):
         """The build's period, in seconds: the period of the task the scenario runs the host in."""
         return self._build.period_s
 
-    def Reset(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def Reset(self, CurrentSimNanos: int) -> None:
         """Check every reader is subscribed, take its payload and boot the build.
 
         The reset time is taken as the last tick.
@@ -108,7 +109,8 @@ class FswHost(sysModel.SysModel):
             self.failure = error
             raise
 
-    def UpdateState(self, CurrentSimNanos: int) -> None:  # noqa: N802, N803 -- Basilisk's SysModel method and its keyword
+    @override
+    def UpdateState(self, CurrentSimNanos: int) -> None:
         """Tick the build with every reading by role and write its commands, after the last tick.
 
         Args:
