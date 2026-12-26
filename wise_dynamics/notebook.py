@@ -323,13 +323,15 @@ def _sync(notebook: Path) -> None:
         notebook: The paired notebook.
 
     Raises:
-        RuntimeError: jupytext cannot sync the notebook, such as a file that is not JSON. jupytext's
-            status is not read: a sync that fails raises, and its status is 0 otherwise.
+        RuntimeError: jupytext cannot sync the notebook: it raises, such as for a file that is not JSON, or
+            returns a failing status.
     """
     try:
-        jupytext.cli.jupytext(["--sync", "--quiet", str(notebook)])
+        status = jupytext.cli.jupytext(["--sync", "--quiet", str(notebook)])
     except (OSError, ValueError) as error:
         raise RuntimeError(f"The notebook {notebook} could not be synced with its pair.") from error
+    if status:
+        raise RuntimeError(f"The notebook {notebook} could not be synced with its pair: jupytext returned {status}.")
 
 
 def _is_campaign(cell: "nbformat.NotebookNode") -> bool:

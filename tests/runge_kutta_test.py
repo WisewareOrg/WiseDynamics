@@ -99,7 +99,9 @@ def _assert_bit_identical(compiled: dict, basilisk: dict) -> None:
         )
 
 
-@pytest.mark.unmeasured
+@pytest.mark.unmeasured(
+    reason="bit-for-bit comparison with Basilisk's integrator, which the instrumented build's arithmetic does not share"
+)
 @pytest.mark.parametrize("case", [0, 1])
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 @pytest.mark.parametrize("vehicle", sorted(VEHICLES))
@@ -173,7 +175,9 @@ class _WithMovingMoon(Leo500):
         self._gravity.addBodiesTo(vehicle.spacecraft)
 
 
-@pytest.mark.unmeasured
+@pytest.mark.unmeasured(
+    reason="bit-for-bit comparison with Basilisk's integrator, which the instrumented build's arithmetic does not share"
+)
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(
     fidelity: str, monkeypatch: pytest.MonkeyPatch
@@ -207,7 +211,9 @@ def test_a_run_whose_dynamics_depend_on_the_time_is_bit_identical_too(
     _assert_bit_identical(compiled, basilisk)
 
 
-@pytest.mark.unmeasured
+@pytest.mark.unmeasured(
+    reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
+)
 @pytest.mark.parametrize("fidelity", ["lo", "med"])
 @pytest.mark.parametrize("vehicle", sorted(VEHICLES))
 def test_a_step_of_the_compiled_integrator_makes_no_native_allocation(

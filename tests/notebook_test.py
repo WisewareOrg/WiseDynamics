@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import create_autospec
 
 import h5py
+import jupytext.cli
 import nbformat
 import numpy as np
 import pytest
@@ -485,6 +486,19 @@ def test_a_notebook_jupytext_cannot_read_is_not_synced_silently(tmp_path: Path) 
 
     with pytest.raises(RuntimeError, match="could not be synced"):
         wd_notebook._sync(notebook)
+
+
+def test_a_sync_jupytext_reports_as_failed_is_raised(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A sync jupytext returns a failing status for raises this repository's `RuntimeError`.
+
+    Args:
+        monkeypatch: Replaces jupytext's command line with a mock that returns status 1.
+        tmp_path: The test's own temporary directory.
+    """
+    monkeypatch.setattr(jupytext.cli, "jupytext", lambda arguments: 1)
+
+    with pytest.raises(RuntimeError, match="could not be synced with its pair: jupytext returned 1"):
+        wd_notebook._sync(tmp_path / "campaign.ipynb")
 
 
 def test_a_cell_defining_no_test_is_refused(

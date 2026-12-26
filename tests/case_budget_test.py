@@ -33,6 +33,10 @@ from tests.mocks import Guidance
 from wise_dynamics.basilisk import FswHost, ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
+pytestmark = pytest.mark.unmeasured(
+    reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
+)
+
 TICKS = 200
 """The shorter flight's ticks; the counts of a deque's amortized blocks depend on it."""
 

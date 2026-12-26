@@ -26,6 +26,10 @@ from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
+pytestmark = pytest.mark.unmeasured(
+    reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
+)
+
 
 def _fly(ticks: int) -> int:
     """Fly Leo500 with the IMU spacecraft for `ticks` one-second ticks.

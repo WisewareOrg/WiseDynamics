@@ -87,9 +87,7 @@ departs from LANG-12, which asks for the latest stable release: the latest is a 
 `requires-python <3.15`. A `bsk` pin that admits 3.15, as 2.13.0 does, lifts the departure. `wise-ci.toml`
 holds what the checks read: the `[cpp]` keys. `test` is the measured run of the C++ check: it builds the
 integrator with the sanitizers and coverage counters (`-C cmake.define.WD_MEASURED=ON` lets the build keep the
-environment's flags, which a normal build never does) in a throwaway environment, and runs the unit, integration and
-contract tests that load it. The tests marked `unmeasured` (the bit-identical runs against Basilisk's integrator and
-the native-allocation tests), the fidelity budget and the memory-profiling tests are left out of it: the first two
-are parity runs and the memory profiler cannot count allocations under the sanitizers. `compile-commands` is the
-database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code built on F
+environment's flags, which a normal build never does) in a throwaway environment, and runs the whole suite except
+the tests marked `unmeasured`, each mark giving its reason. `[tests] system` states that no test is system tier.
+`compile-commands` is the database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code built on F
 Prime. The `[[advisory]]` table records the Pillow advisory the dependency audit reports, with its reason.

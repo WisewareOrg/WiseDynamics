@@ -434,7 +434,9 @@ def test_the_sensors_sample_the_state_the_dynamics_has_just_reached() -> None:
     assert np.array_equal(datasets["imu/gyro_P"][0][1:], omega[1:])
 
 
-@pytest.mark.unmeasured
+@pytest.mark.unmeasured(
+    reason="memray counts malloc, and under AddressSanitizer operator new goes to the sanitizer's allocator"
+)
 def test_a_tick_of_the_host_makes_no_native_allocation(tmp_path: Path, commanding: type) -> None:
     """Basilisk's call into `FswHost` and back, with a build commanding nothing, allocates nothing per tick.
 
