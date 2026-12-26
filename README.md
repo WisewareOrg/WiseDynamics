@@ -54,7 +54,7 @@ WiseDynamics depends on no flight software; flight software depends on WiseDynam
 
 - `wise_dynamics/` — the installed package: the pytest plugin and its sessions, and the `basilisk` subpackage below.
 - `wise_dynamics/basilisk/` — the vehicle and scenario interfaces, the vehicles, the scenarios and the flight-software host.
-- `native/` — the compiled Runge-Kutta integrator ([ADR 0004](docs/decisions/0004-compiled-basilisk-modules.md)).
+- `native/` — the compiled Runge-Kutta integrator ([ADR 0004 rev 1](docs/decisions/0004-compiled-basilisk-modules.md)).
 - `tests/` — the test suite.
 - `wise-ci.toml` — what the shared checks read about this repository.
 - `.python-version`, `mise.toml`, `mise.lock` — the interpreter, and the tools and compiler, every run uses.
