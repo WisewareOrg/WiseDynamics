@@ -61,7 +61,7 @@ cache-keys = [{ file = "pyproject.toml" }, { file = "CMakeLists.txt" }, { file =
 override-dependencies = ["pillow>=13"]
 
 [tool.uv.sources]
-wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "e109e4be4ada03aa465c8468f5800b66becd4117" }
+wise-ci = { git = "https://github.com/WisewareOrg/wise-ci", rev = "12637f1b8df1c292d82b8a894ac24ba04eb3e063" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

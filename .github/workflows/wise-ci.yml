@@ -35,9 +35,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the secret scan walks every commit
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.15
+          version: 2026.12.20
           add_shims_to_path: false
           cache: false
 
@@ -59,9 +59,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.15
+          version: 2026.12.20
           add_shims_to_path: false
           cache: false
 
@@ -87,9 +87,9 @@ jobs:
           persist-credentials: false
 
       - if: matrix.manual
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: 2026.12.15
+          version: 2026.12.20
           add_shims_to_path: false
           cache: false
 
@@ -114,8 +114,9 @@ jobs:
 
       # A built leg reads code the repository does not track; the standard judges an alert located in a tracked file.
       # The filter writes the paths into its shell script, so it runs here and never in the job that uploads.
-      - name: List the tracked files
-        id: tracked
+      # The last pattern leaves out F´'s non-boolean-assertion results in .c files: WisewareOrg/wise-ci cpp README.
+      - name: List the filter's patterns
+        id: patterns
         if: matrix.manual
         run: |
           mv "$RUNNER_TEMP"/sarif/*.sarif "$RUNNER_TEMP/sarif/leg.sarif"
@@ -123,13 +124,14 @@ jobs:
             echo 'patterns<<EOF'
             echo '-**'
             git -c core.quotePath=false ls-files | sed 's/^/+/'
+            echo '-**/*.c:cpp/fprime/jpl-c/use-of-assertions-non-boolean'
             echo EOF
           } >> "$GITHUB_OUTPUT"
 
       - if: matrix.manual
         uses: advanced-security/filter-sarif@2da736ff05ef065cb2894ac6892e47b5eac2c3c0 # v1.1
         with:
-          patterns: ${{ steps.tracked.outputs.patterns }}
+          patterns: ${{ steps.patterns.outputs.patterns }}
           input: ${{ runner.temp }}/sarif/leg.sarif
           output: ${{ runner.temp }}/sarif/leg.sarif
 
