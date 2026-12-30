@@ -2,6 +2,7 @@
 
 import ctypes
 import threading
+from typing import override
 
 from Basilisk.architecture import sysModel
 
@@ -38,6 +39,7 @@ class ThreadStateHold(sysModel.SysModel):
         self._thread: int | None = None
         self._thread_state: int | None = None
 
+    @override
     def Reset(self, CurrentSimNanos: int) -> None:
         """Take a Python thread state on the simulation's thread, once.
 
@@ -49,6 +51,7 @@ class ThreadStateHold(sysModel.SysModel):
             self._gil_state = _gil_ensure()
             self._thread_state = _thread_state_get()
 
+    @override
     def UpdateState(self, CurrentSimNanos: int) -> None:
         """Give back the thread state `Reset` took.
 

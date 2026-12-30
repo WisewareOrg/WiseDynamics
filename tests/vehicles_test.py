@@ -25,7 +25,7 @@ from wise_dynamics.basilisk.vehicles.heavy_imu_spacecraft import HeavyImuSpacecr
 )
 def test_a_module_not_defining_exactly_one_vehicle_subclass_raises(
     make_package: Callable[[str], types.ModuleType], source: str
-):
+) -> None:
     """A vehicles module defining no `Vehicle` subclass, or two, raises `TypeError` naming it.
 
     Args:
@@ -39,7 +39,7 @@ def test_a_module_not_defining_exactly_one_vehicle_subclass_raises(
 
 def test_a_vehicle_class_a_module_imports_is_not_counted(
     make_package: Callable[[str], types.ModuleType],
-):
+) -> None:
     """A module importing `ImuSpacecraft` and defining `Mine(ImuSpacecraft)` registers only `Mine`.
 
     Args:
@@ -53,7 +53,7 @@ def test_a_vehicle_class_a_module_imports_is_not_counted(
     assert vehicles_package._vehicles_in(package) == {"mod": package.mod.Mine}
 
 
-def test_every_module_in_the_package_is_registered_under_its_name():
+def test_every_module_in_the_package_is_registered_under_its_name() -> None:
     """The vehicles directory's modules are the keys of `VEHICLES`, each its module's class."""
     directory = Path(vehicles_package.__file__).parent
     stems = {path.stem for path in directory.glob("*.py")} - {"__init__"}

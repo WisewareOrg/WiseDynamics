@@ -53,7 +53,7 @@ Measured on the IMU spacecraft through WiseGncDesign's dead-reckoner Monte Carlo
 cases of one orbit of Leo500 and Leo400, a 1 Hz Python flight software, the IMU sampled at its
 period so every row draws the same noise, on a 4-core laptop. Each accuracy is the worst over the
 cases, against RKF78 at 1 s at Basilisk's default tolerances. The batch times are that machine's,
-which drifted by up to 40% between identical runs. `tests/test_fidelity.py` re-derives each
+which drifted by up to 40% between identical runs. `tests/fidelity_test.py` re-derives each
 fidelity's accuracy on the nominal scenarios.
 
 | integrator, step | batch | truth position, worst | truth attitude, worst |

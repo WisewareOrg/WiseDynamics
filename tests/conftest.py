@@ -94,7 +94,7 @@ class _Commanding:
 
 @pytest.fixture
 def commanding() -> type[_Commanding]:
-    """The stub build that commands what it is given, for a host test or a vehicle's.
+    """The mock build that commands what it is given, for a host test or a vehicle's.
 
     Returns:
         The class: `commanding(commands, ticks=None)` returns `commands` at each of its first
@@ -104,7 +104,7 @@ def commanding() -> type[_Commanding]:
     return _Commanding
 
 
-def _torque(value: float) -> Any:
+def _torque(value: float) -> messaging.ArrayMotorTorqueMsgPayload:
     """An `ArrayMotorTorqueMsgPayload` whose first torque is `value`.
 
     Args:

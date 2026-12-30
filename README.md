@@ -54,7 +54,10 @@ WiseDynamics depends on no flight software; flight software depends on WiseDynam
 
 - `wise_dynamics/` — the installed package: the pytest plugin and its sessions, and the `basilisk` subpackage below.
 - `wise_dynamics/basilisk/` — the vehicle and scenario interfaces, the vehicles, the scenarios and the flight-software host.
+- `native/` — the compiled Runge-Kutta integrator ([ADR 0004 rev 1](docs/decisions/0004-compiled-basilisk-modules.md)).
 - `tests/` — the test suite.
+- `wise-ci.toml` — what the shared checks read about this repository.
+- `.python-version`, `mise.toml`, `mise.lock` — the interpreter, and the tools and compiler, every run uses.
 - `justfile` — the `session` recipe.
 - `docs/` — the [documentation index](docs/README.md) and this repository's ADRs in `docs/decisions/`.
 
@@ -65,12 +68,25 @@ How to take part is the [organization contributing guide](https://github.com/Wis
 `wise-ci.yml` runs on every pull request, on `main` and weekly. Its `wise-ci` job
 runs `uv run --locked wise-ci`: every check wise-ci holds, one verdict each, the same command and the same
 closure as a local run. `wise-ci` is the dev dependency in `pyproject.toml`, whose `rev` Renovate moves; `mise.toml`
-pins `uv`. The `codeql` job analyzes the languages wise-ci's matrix names.
+pins `uv` and the C and C++ compiler, and `mise.lock` locks their downloads. The `codeql-analysis` job analyzes each
+language the `codeql-matrix` job names, and the `codeql` job uploads each analysis.
 The branch name, pull request title and repository floor are `wise-ci` checks too.
 
-`checks.yml` runs the `pytest` job: `uv run pytest`, the full suite, against the project installed from the
-commit.
+`checks.yml` runs the `pytest` job: `uv run pytest` against the project installed from the commit as a git pin,
+with `WISE_DYNAMICS_EXPECT_INSTALL=pinned`, so the suite fails if it runs the editable checkout instead. Which tests
+each run holds, and against which build, is in [`docs/TESTING.md`](docs/TESTING.md).
 
 Locally, run `uv run --locked wise-ci` and `uv run pytest`. The type check resolves the `notebook` extra
 through the `dev` group, so no extra flag is needed.
-`uv sync` compiles the integrator in `native/`, so it needs a C++17 compiler on `PATH`.
+`uv sync` compiles the integrator in `native/` with the first `c++` on `PATH`, which is the pinned compiler once
+`mise install` has run and mise is active in the shell.
+
+`.python-version` states the one interpreter every run uses: the newest CPython release the pinned `bsk` admits by
+its `requires-python`. Where that is older than the latest stable CPython release, it departs from LANG-12, which
+asks for the latest, and a `bsk` pin that admits the latest lifts the departure. `wise-ci.toml` holds what the
+checks read: the `[cpp]` keys. `test` is the measured run of the C++ check: it builds the integrator with the
+sanitizers and coverage counters (`-C cmake.define.WD_MEASURED=ON` lets the build keep the environment's flags,
+which a normal build never does) in a throwaway environment, and runs the whole suite except the tests marked
+`unmeasured`, each mark giving its reason. `[tests] system` states that no test is system tier. `compile-commands`
+is the database that build leaves in `build/`. No `flight` key is stated, since the integrator is not flight code
+built on F Prime. The `[[advisory]]` table records the Pillow advisory the dependency audit reports, with its reason.

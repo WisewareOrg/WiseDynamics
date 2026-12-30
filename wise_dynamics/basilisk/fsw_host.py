@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Any, Protocol
+from typing import Any, Protocol, override
 
 from Basilisk.architecture import sysModel
 
@@ -37,7 +37,6 @@ class FswBuild(Protocol):
             message type the role's writer carries. A role absent from a tick keeps its last
             command, since its message keeps its last payload.
         """
-        ...
 
 
 class FswHost(sysModel.SysModel):
@@ -85,6 +84,7 @@ class FswHost(sysModel.SysModel):
         """The build's period, in seconds: the period of the task the scenario runs the host in."""
         return self._build.period_s
 
+    @override
     def Reset(self, CurrentSimNanos: int) -> None:
         """Check every reader is subscribed, take its payload and boot the build.
 
@@ -109,6 +109,7 @@ class FswHost(sysModel.SysModel):
             self.failure = error
             raise
 
+    @override
     def UpdateState(self, CurrentSimNanos: int) -> None:
         """Tick the build with every reading by role and write its commands, after the last tick.
 

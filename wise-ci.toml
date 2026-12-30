@@ -1,0 +1,16 @@
+[cpp]
+test = [
+    "env", "UV_PROJECT_ENVIRONMENT=.cache/measured-venv",
+    "uv", "run", "--locked", "-C", "cmake.define.WD_MEASURED=ON", "--reinstall-package", "wise-dynamics",
+    "pytest", "-p", "no:cacheprovider", "-rs", "-m", "not unmeasured",
+]
+compile-commands = ["build/compile_commands.json"]
+
+[tests]
+# docs/TESTING.md "Tiers" says why no test is system tier.
+system = []
+
+[[advisory]]
+advisory = "CVE-2026-137940"
+package = "pillow"
+reason = "GHSA-rr9w-vmjp-9cg9: ImageMath integer divide or modulo of INT32_MIN by -1 on a mode-I image (crafted TIFF) raises SIGFPE; affects <= 13.0.0, no fixed release. Pillow is a transitive import of matplotlib and bokeh through Basilisk; this repository never imports PIL, calls ImageMath or opens an image, so the fault is not reached."

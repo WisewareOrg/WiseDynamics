@@ -5,7 +5,7 @@ biases and white noise specified as a density.
 """
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypedDict
 
 import numpy as np
 from Basilisk.architecture import messaging
@@ -15,9 +15,31 @@ from scipy.spatial.transform import Rotation
 
 from wise_dynamics.basilisk.vehicle import Vehicle
 
-__all__ = ["ImuSpacecraft"]
+__all__ = ["ImuSpacecraft", "ImuSpacecraftKeywords"]
 
 type Vector3 = tuple[float, float, float]
+
+
+class ImuSpacecraftKeywords(TypedDict, total=False):
+    """The keywords `ImuSpacecraft` takes, each as it documents it.
+
+    Attributes:
+        mass_kg: Hub mass, in kilograms.
+        inertia_B_kg_m2: Hub inertia about its centre of mass in body axes, in kg*m^2, as three rows.
+        gyro_bias_P_rad_s: Constant gyro bias in the IMU platform frame, in rad/s.
+        accel_bias_P_m_s2: Constant accelerometer bias in the IMU platform frame, in m/s^2.
+        gyro_noise_density_rad_s_rthz: White-noise density on each gyro axis, in rad/s/sqrt(Hz).
+        accel_noise_density_m_s2_rthz: White-noise density on each accelerometer axis, in m/s^2/sqrt(Hz).
+        noise_seed: Seed of the IMU's white-noise generator.
+    """
+
+    mass_kg: float
+    inertia_B_kg_m2: tuple[Vector3, Vector3, Vector3]
+    gyro_bias_P_rad_s: Vector3
+    accel_bias_P_m_s2: Vector3
+    gyro_noise_density_rad_s_rthz: float
+    accel_noise_density_m_s2_rthz: float
+    noise_seed: int
 
 
 class ImuSpacecraft(Vehicle):
@@ -47,26 +69,26 @@ class ImuSpacecraft(Vehicle):
     """
 
     mass_kg: float = 750.0
-    inertia_B_kg_m2: tuple[Vector3, Vector3, Vector3] = (
+    inertia_B_kg_m2: tuple[Vector3, Vector3, Vector3] = (  # noqa: N815 -- public frame-suffix name
         (900.0, 0.0, 0.0),
         (0.0, 800.0, 0.0),
         (0.0, 0.0, 600.0),
     )
-    gyro_bias_P_rad_s: Vector3 = (1e-4, -2e-4, 5e-5)
-    accel_bias_P_m_s2: Vector3 = (1e-4, -5e-5, 2e-4)
+    gyro_bias_P_rad_s: Vector3 = (1e-4, -2e-4, 5e-5)  # noqa: N815 -- public frame-suffix name
+    accel_bias_P_m_s2: Vector3 = (1e-4, -5e-5, 2e-4)  # noqa: N815 -- public frame-suffix name
     gyro_noise_density_rad_s_rthz: float = 5e-5
     accel_noise_density_m_s2_rthz: float = 5e-5
     noise_seed: int = 0
-    gyro_bias_std_P_rad_s: float = 1e-4
-    accel_bias_std_P_m_s2: float = 1e-4
+    gyro_bias_std_P_rad_s: float = 1e-4  # noqa: N815 -- public frame-suffix name
+    accel_bias_std_P_m_s2: float = 1e-4  # noqa: N815 -- public frame-suffix name
 
     def __init__(
         self,
         *,
         mass_kg: float | None = None,
-        inertia_B_kg_m2: tuple[Vector3, Vector3, Vector3] | None = None,
-        gyro_bias_P_rad_s: Vector3 | None = None,
-        accel_bias_P_m_s2: Vector3 | None = None,
+        inertia_B_kg_m2: tuple[Vector3, Vector3, Vector3] | None = None,  # noqa: N803 -- public frame-suffix name
+        gyro_bias_P_rad_s: Vector3 | None = None,  # noqa: N803 -- public frame-suffix name
+        accel_bias_P_m_s2: Vector3 | None = None,  # noqa: N803 -- public frame-suffix name
         gyro_noise_density_rad_s_rthz: float | None = None,
         accel_noise_density_m_s2_rthz: float | None = None,
         noise_seed: int | None = None,

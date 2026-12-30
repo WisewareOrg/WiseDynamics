@@ -91,7 +91,7 @@ def _mode(pytester: pytest.Pytester, mode: str) -> None:
     (pytester.path / "mode").write_text(mode)
 
 
-def test_session_directory_is_the_root_joined_to_the_pointers_name(pytester: pytest.Pytester):
+def test_session_directory_is_the_root_joined_to_the_pointers_name(pytester: pytest.Pytester) -> None:
     """The pointer's stripped content names the folder under the `sim_out` root.
 
     Args:
@@ -102,7 +102,7 @@ def test_session_directory_is_the_root_joined_to_the_pointers_name(pytester: pyt
     assert _sessions().session_directory(pytester.parseconfig()) == (pytester.path / "monte_carlo" / "alpha-1.2")
 
 
-def test_session_directory_follows_the_sim_out_ini_setting(pytester: pytest.Pytester):
+def test_session_directory_follows_the_sim_out_ini_setting(pytester: pytest.Pytester) -> None:
     """A relative `sim_out` is resolved against the rootdir.
 
     Args:
@@ -117,7 +117,7 @@ def test_session_directory_follows_the_sim_out_ini_setting(pytester: pytest.Pyte
 @pytest.mark.parametrize("content", [None, "", "  \n"], ids=["missing", "empty", "blank"])
 def test_session_directory_with_no_active_session_raises_no_session_error(
     pytester: pytest.Pytester, content: str | None
-):
+) -> None:
     """A missing, empty or blank pointer raises `NoSessionError` with the no-session message.
 
     Args:
@@ -134,7 +134,7 @@ def test_session_directory_with_no_active_session_raises_no_session_error(
     assert str(raised.value) == NO_SESSION
 
 
-def test_no_session_error_is_exported_and_is_not_a_pytest_usage_error():
+def test_no_session_error_is_exported_and_is_not_a_pytest_usage_error() -> None:
     """`NoSessionError` is in `__all__` and does not subclass pytest's `@final` `UsageError`."""
     sessions = _sessions()
 
@@ -145,7 +145,7 @@ def test_no_session_error_is_exported_and_is_not_a_pytest_usage_error():
 @pytest.mark.parametrize("name", ["..", "SESSION"])
 def test_session_directory_with_an_invalid_name_raises_a_usage_error_naming_the_file(
     pytester: pytest.Pytester, name: str
-):
+) -> None:
     """An invalid name in the pointer raises `UsageError` naming `SESSION`, not the no-session one.
 
     Args:
@@ -162,7 +162,7 @@ def test_session_directory_with_an_invalid_name_raises_a_usage_error_naming_the_
     assert str(raised.value) != NO_SESSION
 
 
-def test_a_case_that_raises_before_its_run_file_leaves_a_crash_record(pytester: pytest.Pytester):
+def test_a_case_that_raises_before_its_run_file_leaves_a_crash_record(pytester: pytest.Pytester) -> None:
     """A case failing before `sim_run_file` writes `run_NNNN.crash.json` and no run file.
 
     Args:
@@ -182,7 +182,7 @@ def test_a_case_that_raises_before_its_run_file_leaves_a_crash_record(pytester: 
         assert "boom" in record["traceback"]
 
 
-def test_a_case_whose_setup_fails_leaves_a_crash_record(pytester: pytest.Pytester):
+def test_a_case_whose_setup_fails_leaves_a_crash_record(pytester: pytest.Pytester) -> None:
     """A failing fixture setup counts like a failing call: a record, no run file.
 
     Args:
@@ -206,7 +206,7 @@ def test_a_case_whose_setup_fails_leaves_a_crash_record(pytester: pytest.Pyteste
     assert not list(directory.glob("run_*.h5"))
 
 
-def test_a_passing_rerun_replaces_a_crash_with_a_run_file(pytester: pytest.Pytester):
+def test_a_passing_rerun_replaces_a_crash_with_a_run_file(pytester: pytest.Pytester) -> None:
     """After a crash, a case that passes leaves its run file and no crash record.
 
     Args:
@@ -223,7 +223,7 @@ def test_a_passing_rerun_replaces_a_crash_with_a_run_file(pytester: pytest.Pytes
     assert sorted(path.name for path in directory.iterdir()) == ["planned.json", "run_0000.h5"]
 
 
-def test_a_crashing_rerun_replaces_a_run_file_with_a_crash_record(pytester: pytest.Pytester):
+def test_a_crashing_rerun_replaces_a_run_file_with_a_crash_record(pytester: pytest.Pytester) -> None:
     """After a pass, a case that crashes leaves its crash record and no run file.
 
     Args:
@@ -242,7 +242,7 @@ def test_a_crashing_rerun_replaces_a_run_file_with_a_crash_record(pytester: pyte
     ]
 
 
-def test_a_case_that_asserts_after_writing_keeps_its_run_file_only(pytester: pytest.Pytester):
+def test_a_case_that_asserts_after_writing_keeps_its_run_file_only(pytester: pytest.Pytester) -> None:
     """A case that wrote its run file and then failed has the file and no crash record.
 
     Args:
@@ -255,7 +255,7 @@ def test_a_case_that_asserts_after_writing_keeps_its_run_file_only(pytester: pyt
     assert sorted(path.name for path in directory.iterdir()) == ["planned.json", "run_0000.h5"]
 
 
-def test_rerunning_one_case_replaces_only_its_own_result(pytester: pytest.Pytester):
+def test_rerunning_one_case_replaces_only_its_own_result(pytester: pytest.Pytester) -> None:
     """A node-id rerun of case 1 rewrites its file and leaves case 0's file untouched.
 
     Args:
@@ -273,7 +273,7 @@ def test_rerunning_one_case_replaces_only_its_own_result(pytester: pytest.Pytest
     assert after["run_0001.h5"] != before["run_0001.h5"]
 
 
-def test_a_worker_that_dies_in_a_case_leaves_a_crash_record(pytester: pytest.Pytester):
+def test_a_worker_that_dies_in_a_case_leaves_a_crash_record(pytester: pytest.Pytester) -> None:
     """Under `-n 2`, `os.abort()` in case 1 gives it a crash record and no run file.
 
     Cases 0 and 2 run to a run file. The first run passes every case, so the crash also replaces
@@ -304,7 +304,7 @@ def test_a_worker_that_dies_in_a_case_leaves_a_crash_record(pytester: pytest.Pyt
 
 def test_a_worker_that_dies_in_a_class_method_in_a_subdirectory_leaves_the_record_beside_its_runs(
     pytester: pytest.Pytester,
-):
+) -> None:
     """The crash record of a dead worker sits where the plugin writes that test's run files.
 
     The test is a method of a class in a file below the rootdir, so the controller's path from the
@@ -332,7 +332,7 @@ def test_a_worker_that_dies_in_a_class_method_in_a_subdirectory_leaves_the_recor
 
 def test_a_worker_that_dies_in_a_fixture_replaces_the_cases_earlier_run_file(
     pytester: pytest.Pytester,
-):
+) -> None:
     """A rerun whose worker aborts before the test body leaves only the crash record for that case.
 
     Args:
@@ -372,11 +372,11 @@ def test_a_worker_that_dies_in_a_fixture_replaces_the_cases_earlier_run_file(
 
 def test_recorded_tests_lists_each_tests_folder_with_its_recorded_node_path(
     pytester: pytest.Pytester,
-):
+) -> None:
     """A session the plugin wrote lists exactly its tests' folders with the node paths recorded.
 
     One test is a plain function in a subdirectory, one a method of a class; a folder without
-    results beside them is not listed.
+    results beside them is not listed, and neither is one whose record names no test.
 
     Args:
         pytester: pytest's own fixture for running a test session in a subprocess.
@@ -391,6 +391,8 @@ def test_recorded_tests_lists_each_tests_folder_with_its_recorded_node_path(
     )
     pytester.runpytest_subprocess(*FULL, *SERIAL).assert_outcomes(passed=2)
     (session / "test_a" / "stray").mkdir()
+    (session / "test_a" / "unnamed").mkdir()
+    (session / "test_a" / "unnamed" / _sessions().PLANNED).write_text(json.dumps({"runs": 1}))
 
     folders = _sessions().recorded_tests(session)
 
@@ -415,7 +417,7 @@ def test_plain(x):
 @pytest.mark.parametrize("pointer", [False, True], ids=["no-pointer", "pointer"])
 def test_a_worker_that_dies_in_a_test_that_is_not_a_case_leaves_no_crash_record(
     pytester: pytest.Pytester, pointer: bool
-):
+) -> None:
     """A crash in a test with no Monte Carlo case writes no record and creates no folder.
 
     The test's parameter id is a number, as a case's is. The run's failure is the crash itself,
@@ -442,7 +444,7 @@ def test_a_worker_that_dies_in_a_test_that_is_not_a_case_leaves_no_crash_record(
 
 def test_a_strict_xfail_case_that_passes_without_a_run_file_is_no_internal_error(
     pytester: pytest.Pytester,
-):
+) -> None:
     """A Monte Carlo case that passes under a strict xfail fails normally; the run does not crash.
 
     Args:
@@ -468,7 +470,7 @@ def test_a_strict_xfail_case_that_passes_without_a_run_file_is_no_internal_error
     result.assert_outcomes(failed=1)
 
 
-def test_read_test_results_returns_cases_below_planned_only(tmp_path: Path):
+def test_read_test_results_returns_cases_below_planned_only(tmp_path: Path) -> None:
     """Runs and crashes for cases `0..planned-1` are returned; a stale higher file is ignored.
 
     Args:
@@ -490,7 +492,7 @@ def test_read_test_results_returns_cases_below_planned_only(tmp_path: Path):
     assert results.crashes == {2: crash}
 
 
-def test_read_test_results_of_a_session_written_by_the_plugin(pytester: pytest.Pytester):
+def test_read_test_results_of_a_session_written_by_the_plugin(pytester: pytest.Pytester) -> None:
     """The names the plugin writes are the names `read_test_results` reads.
 
     A full pass reads back as three runs, no crash, and a stale case 3 is ignored.
@@ -510,7 +512,7 @@ def test_read_test_results_of_a_session_written_by_the_plugin(pytester: pytest.P
 @pytest.mark.parametrize("workers", [SERIAL, ("-n", "2")], ids=["serial", "xdist"])
 def test_a_campaign_deletes_its_own_run_and_crash_files_numbered_at_or_above_its_plan(
     pytester: pytest.Pytester, workers: tuple[str, ...]
-):
+) -> None:
     """A folder with cases 0-9, then a run planned for 4: cases 4-9 go, 0-3 stay, siblings stay.
 
     Only case 0 is selected, so cases 1-3 are neither rerun nor rewritten. Another test's folder,
@@ -557,7 +559,7 @@ def test_a_campaign_deletes_its_own_run_and_crash_files_numbered_at_or_above_its
 
 def test_a_campaign_deletes_any_run_file_of_its_cases_numbered_at_or_above_its_plan(
     pytester: pytest.Pytester,
-):
+) -> None:
     """Any `run_NNNN.*` file of a case at or above the plan goes, whatever its suffix.
 
     A consumer's own per-case files, such as `run_0005.prm.json`, are cleared with the run files.
@@ -588,7 +590,7 @@ def test_a_campaign_deletes_any_run_file_of_its_cases_numbered_at_or_above_its_p
     ]
 
 
-def test_a_collect_only_run_deletes_no_leftover_files(pytester: pytest.Pytester):
+def test_a_collect_only_run_deletes_no_leftover_files(pytester: pytest.Pytester) -> None:
     """`--collect-only` clears nothing: only a run that writes `planned.json` clears leftovers.
 
     Args:
@@ -624,7 +626,7 @@ def test_case(sim_case_index, sim_run_file, sim_test_directory):
 )
 def test_sim_test_directory_is_where_the_tests_run_files_are_written(
     pytester: pytest.Pytester, flags: tuple[str, ...], session: str
-):
+) -> None:
     """The fixture is the test's directory in the session the runs land in, `scratch` if capped.
 
     The test also checks, inside the run, that `sim_run_file` writes directly in it.
@@ -649,7 +651,7 @@ def test_sim_test_directory_is_where_the_tests_run_files_are_written(
 
 def test_session_directory_is_scratch_whenever_wise_dynamics_capped_is_set(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """With the variable non-empty, the answer is `<root>/scratch` whatever the pointer says.
 
     Args:
@@ -668,7 +670,7 @@ def test_session_directory_is_scratch_whenever_wise_dynamics_capped_is_set(
 
 def test_an_empty_wise_dynamics_capped_leaves_the_pointers_session(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """Only a non-empty value caps: an empty one is as good as unset.
 
     Args:
@@ -704,7 +706,7 @@ def flown_session(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) ->
     return session
 
 
-def test_current_session_is_where_a_full_run_wrote_from_a_nested_directory(flown_session: Path):
+def test_current_session_is_where_a_full_run_wrote_from_a_nested_directory(flown_session: Path) -> None:
     """Outside pytest, `current_session()` finds the rootdir and `sim_out` as pytest does.
 
     Args:
@@ -716,7 +718,7 @@ def test_current_session_is_where_a_full_run_wrote_from_a_nested_directory(flown
 
 def test_current_session_is_scratch_when_wise_dynamics_capped_is_set(
     flown_session: Path, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """The variable reaches the subprocess that finds the session, so it answers `scratch`.
 
     Args:
@@ -730,7 +732,7 @@ def test_current_session_is_scratch_when_wise_dynamics_capped_is_set(
 
 def test_current_session_with_no_pointer_raises_no_session_error(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """With no pointer there is no session to return.
 
     Args:
@@ -746,7 +748,7 @@ def test_current_session_with_no_pointer_raises_no_session_error(
 
 def test_current_session_with_an_invalid_pointer_name_raises_runtime_error_with_pytests_output(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-):
+) -> None:
     """A pointer pytest rejects fails the subprocess, so no path is returned and the cause shows.
 
     Args:
@@ -761,3 +763,17 @@ def test_current_session_with_an_invalid_pointer_name_raises_runtime_error_with_
 
     assert not isinstance(raised.value, _sessions().NoSessionError)
     assert "bad/name" in str(raised.value)
+
+
+def test_a_worker_that_dies_in_a_test_that_is_not_a_case_leaves_no_record(pytester: pytest.Pytester) -> None:
+    """A crash outside any case, whose node id names no case number, writes no crash record.
+
+    Args:
+        pytester: pytest's own fixture for running a test session in a subprocess.
+    """
+    session = _point(pytester, SESSION + "\n")
+    pytester.makepyfile(test_plain="import os\n\n\ndef test_plain():\n    os.abort()\n")
+
+    pytester.runpytest_subprocess(*FULL, "-n", "2").assert_outcomes(failed=1)
+
+    assert not list(session.rglob("*.crash.json"))

@@ -1,2 +1,9 @@
 [tools]
 uv = "0.14.0"
+# The one C and C++ compiler every build of the integrator uses, from conda-forge; its install provides gcc, g++,
+# c++ and the gcov that reads its coverage notes. The interpreter loads the host's libstdc++ before the integrator,
+# so a version whose libstdc++ outruns the runner's fails the import with GLIBCXX not found.
+"conda:gxx" = "16.2.0"
+
+[settings]
+lockfile = true

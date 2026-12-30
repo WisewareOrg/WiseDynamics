@@ -73,7 +73,7 @@ stay valid. `initial_state()` returns the placement the vehicle starts from.
 
 `scenario.fidelity`, an attribute from `Scenario` that defaults to `"lo"`, is the integrator `run`
 gives every vehicle's spacecraft. A fidelity is the accuracy of the truth it propagates: each has a
-budget on the truth position's distance from `hi`'s over one orbit, which `tests/test_fidelity.py`
+budget on the truth position's distance from `hi`'s over one orbit, which `tests/fidelity_test.py`
 holds every scenario to. The step is not a fidelity's: every fidelity steps at the largest step of
 at most 1 s that divides the flight software's period. `run` refuses, with a `ValueError` before
 anything runs, a period no step of at least 1 ms divides.

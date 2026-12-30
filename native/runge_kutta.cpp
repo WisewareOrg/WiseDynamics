@@ -12,9 +12,11 @@
 // description of the build facts this library was compiled with, for Python to compare with the ones
 // Basilisk records.
 
+#include <array>
+#include <cmath>
 #include <cstddef>
-#include <sstream>
-#include <string>
+#include <cstdio>
+#include <memory>
 #include <vector>
 
 #include <Eigen/Dense>
@@ -26,42 +28,69 @@
 
 namespace wise_dynamics {
 
+namespace {
+
+// Whether a coefficient is zero, as `== 0` says it, which -Wfloat-equal refuses to read: false for a NaN, true for -0.
+bool isZero(double value) {
+    return std::fabs(value) <= 0.0;
+}
+
+// Row i of the row-major stages x stages `a`: its i coefficients below the diagonal, the only ones an explicit
+// method reads. Each row starts `stages` values after the last, reached by stepping the pointer. Room for the rows
+// is reserved before any value is read, so a stage count past what a vector holds throws std::length_error first.
+std::vector<std::vector<double>> rowsBelowDiagonal(const double* a, std::size_t stages) {
+    std::vector<std::vector<double>> rows;
+    rows.reserve(stages);
+    for (std::size_t row = 0; row < stages; row++) {
+        rows.emplace_back(a, a + row);
+        a += stages;
+    }
+    return rows;
+}
+
+}  // namespace
+
 class RungeKutta : public StateVecIntegrator {
   public:
-    RungeKutta(DynamicObject* dynamics, std::size_t stageCount, const double* aRowMajor, const double* weights,
+    // The integrator of the `stageCount`-stage tableau: `matrix` row-major stageCount x stageCount, `weights` and
+    // `nodes` of stageCount each.
+    RungeKutta(DynamicObject* dynamics,
+               std::size_t stageCount,
+               const double* matrix,
+               const double* weights,
                const double* nodes)
         : StateVecIntegrator(dynamics),
           stages(stageCount),
-          a(aRowMajor, aRowMajor + stageCount * stageCount),
+          a(rowsBelowDiagonal(matrix, stageCount)),
           b(weights, weights + stageCount),
-          c(nodes, nodes + stageCount)
-    {
-    }
+          c(nodes, nodes + stageCount) {}
 
     // The states are registered when the simulation initialises, before the first step, so the
     // slots are bound once, at the first step.
-    void integrate(double currentTime, double timeStep) override
-    {
-        if (slots.empty()) bind();
-        for (auto& slot : slots) slot.x0 = slot.data->getStateReference();
+    void integrate(double currentTime, double timeStep) override {
+        if (slots.empty())
+            bind();
+        for (auto& slot : slots)
+            slot.x0 = slot.data->getStateReference();
         for (std::size_t stage = 0; stage < stages; stage++) {
-            propagate(timeStep, &a[stage * stages], stage);
-            for (auto* dynamics : dynPtrs) dynamics->equationsOfMotion(currentTime + c[stage] * timeStep, timeStep);
-            for (auto& slot : slots) slot.k[stage] = slot.data->getStateDerivReference();
+            propagate(timeStep, a[stage], stage);
+            for (auto* dynamics : dynPtrs)
+                dynamics->equationsOfMotion(currentTime + c[stage] * timeStep, timeStep);
+            for (auto& slot : slots)
+                slot.k[stage] = slot.data->getStateDerivReference();
         }
-        propagate(timeStep, b.data(), stages);
+        propagate(timeStep, b, stages);
     }
 
   private:
     struct Slot {
-        StateData* data;
+        StateData* data = nullptr;
         Eigen::MatrixXd x0;
         std::vector<Eigen::MatrixXd> k;
         Eigen::MatrixXd increment;
     };
 
-    void bind()
-    {
+    void bind() {
         for (auto* dynamics : dynPtrs) {
             for (auto& entry : dynamics->dynManager.stateContainer.stateMap) {
                 StateData* data = entry.second.get();
@@ -72,92 +101,124 @@ class RungeKutta : public StateVecIntegrator {
         }
     }
 
-    // Sets every state to x0 + h * sum_j coefficients[j] * k_j over j < maxStage, as
+    // Sets every state to x0 + h * sum_j coefficients[j] * k_j over j < count, as
     // svIntegratorRungeKutta::propagateStateWithKVectors does, and to x0 when every coefficient is 0.
-    void propagate(double timeStep, const double* coefficients, std::size_t maxStage)
-    {
+    void propagate(double timeStep, const std::vector<double>& coefficients, std::size_t count) {
         bool any = false;
-        for (std::size_t j = 0; j < maxStage; j++) any = any || coefficients[j] != 0;
+        for (std::size_t j = 0; j < count; j++)
+            any = any || !isZero(coefficients[j]);
         for (auto& slot : slots) {
             slot.data->setState(slot.x0);
-            if (!any) continue;
+            if (!any)
+                continue;
             bool first = true;
-            for (std::size_t j = 0; j < maxStage; j++) {
-                if (coefficients[j] == 0) continue;
-                if (first) slot.increment.noalias() = slot.k[j] * coefficients[j];
-                else slot.increment.noalias() += slot.k[j] * coefficients[j];
+            for (std::size_t j = 0; j < count; j++) {
+                if (isZero(coefficients[j]))
+                    continue;
+                if (first)
+                    slot.increment.noalias() = slot.k[j] * coefficients[j];
+                else
+                    slot.increment.noalias() += slot.k[j] * coefficients[j];
                 first = false;
             }
             slot.data->setDerivative(slot.increment);
         }
-        if (!any) return;
-        for (auto* dynamics : dynPtrs) dynamics->dynManager.propagateStateVector(timeStep);
+        if (!any)
+            return;
+        for (auto* dynamics : dynPtrs)
+            dynamics->dynManager.propagateStateVector(timeStep);
     }
 
     const std::size_t stages;
-    const std::vector<double> a, b, c;
+    const std::vector<std::vector<double>> a;
+    const std::vector<double> b, c;
     std::vector<Slot> slots;
 };
 
+namespace {
+
+// Room for the description of the build facts, its terminating null included.
+using AbiJson = std::array<char, 1024>;
+
 // Basilisk's own description of the build facts this library is compiled with, as JSON keyed by the
-// dotted keys of Basilisk.getBuildInfo()["abi"], each the fact Basilisk records there.
-std::string abiJson()
-{
+// dotted keys of Basilisk.getBuildInfo()["abi"], each the fact Basilisk records there. Written into a fixed array,
+// so it allocates nothing; a description longer than the array is cut short, its closing brace with it, so the
+// reader refuses it.
+AbiJson abiJson() {
     const bsk::abi::CxxAbiInfo info = bsk::abi::createCxxAbiInfo();
-    std::ostringstream json;
-    json << "{"
-         << "\"target.architecture\": \"" << info.targetArchitecture << "\", "
-         << "\"target.instructionSet\": \"" << info.instructionSet << "\", "
-         << "\"cxx.standardLibrary.useCxx11Abi\": " << info.libstdcxxUseCxx11Abi << ", "
-         << "\"cxx.layoutCanaries.stdStringSize\": " << info.stdStringSize << ", "
-         << "\"cxx.layoutCanaries.stdVectorIntSize\": " << info.stdVectorIntSize << ", "
-         << "\"cxx.layoutCanaries.sysModelSize\": " << info.sysModelSize << ", "
-         << "\"cxx.layoutCanaries.sysModelAlignment\": " << info.sysModelAlignment << ", "
-         << "\"dependencies.eigen.version\": \"" << EIGEN_WORLD_VERSION << "." << EIGEN_MAJOR_VERSION << "."
-         << EIGEN_MINOR_VERSION << "\", "
-         << "\"dependencies.eigen.vectorization\": \"" << info.eigenVectorization << "\", "
-         << "\"dependencies.eigen.maxAlignBytes\": " << info.eigenMaxAlignBytes << ", "
-         << "\"dependencies.eigen.maxStaticAlignBytes\": " << info.eigenMaxStaticAlignBytes << ", "
-         << "\"dependencies.eigen.vectorXdSize\": " << info.eigenVectorXdSize << ", "
-         << "\"dependencies.eigen.matrix3dSize\": " << info.eigenMatrix3dSize << "}";
-    return json.str();
+    AbiJson json{};
+    static_cast<void>(std::snprintf(
+        json.data(), json.size(),
+        "{"
+        "\"target.architecture\": \"%s\", "
+        "\"target.instructionSet\": \"%s\", "
+        "\"build.assertionsDisabled\": %d, "
+        "\"cxx.standardLibrary.useCxx11Abi\": %lld, "
+        "\"cxx.layoutCanaries.stdStringSize\": %zu, "
+        "\"cxx.layoutCanaries.stdVectorIntSize\": %zu, "
+        "\"cxx.layoutCanaries.sysModelSize\": %zu, "
+        "\"cxx.layoutCanaries.sysModelAlignment\": %zu, "
+        "\"dependencies.eigen.version\": \"%d.%d.%d\", "
+        "\"dependencies.eigen.vectorization\": \"%s\", "
+        "\"dependencies.eigen.maxAlignBytes\": %lld, "
+        "\"dependencies.eigen.maxStaticAlignBytes\": %lld, "
+        "\"dependencies.eigen.vectorXdSize\": %zu, "
+        "\"dependencies.eigen.matrix3dSize\": %zu}",
+        info.targetArchitecture, info.instructionSet, static_cast<int>(info.assertionsDisabled),
+        info.libstdcxxUseCxx11Abi, info.stdStringSize, info.stdVectorIntSize, info.sysModelSize, info.sysModelAlignment,
+        EIGEN_WORLD_VERSION, EIGEN_MAJOR_VERSION, EIGEN_MINOR_VERSION, info.eigenVectorization, info.eigenMaxAlignBytes,
+        info.eigenMaxStaticAlignBytes, info.eigenVectorXdSize, info.eigenMatrix3dSize));
+    return json;
 }
+
+// The description, written when the library is loaded.
+const AbiJson abiDescription = abiJson();
+
+}  // namespace
 
 }  // namespace wise_dynamics
 
 extern "C" {
 
 // Gives `dynamics` an integrator of the `stages`-stage tableau (a row-major stages x stages, b and c
-// of stages each), which `dynamics` then owns, and returns it. Returns nullptr when the integrator
-// cannot be built, or when `dynamics` refuses and deletes it, as one synced to another's integration does.
-__attribute__((visibility("default"))) void* wd_install_runge_kutta(
-    void* dynamics, std::size_t stages, const double* a, const double* b, const double* c) noexcept
-{
+// of stages each), which `dynamics` then owns, and returns it. Returns nullptr when an argument is
+// null or `stages` is 0, when the tableau cannot be built (a stage count past what a vector holds, or
+// no memory for it), and when `dynamics` refuses and deletes the integrator, as one synced to
+// another's integration does.
+__attribute__((visibility("default"))) void* wd_install_runge_kutta(void* dynamics,
+                                                                    std::size_t stages,
+                                                                    const double* a,
+                                                                    const double* b,
+                                                                    const double* c) noexcept {
+    if (dynamics == nullptr || a == nullptr || b == nullptr || c == nullptr || stages == 0)
+        return nullptr;
     try {
         auto* owner = static_cast<DynamicObject*>(dynamics);
-        auto* integrator = new wise_dynamics::RungeKutta(owner, stages, a, b, c);
+        auto made = std::make_unique<wise_dynamics::RungeKutta>(owner, stages, a, b, c);
+        wise_dynamics::RungeKutta* integrator = made.release();
         owner->setIntegrator(integrator);
         return owner->integrator == integrator ? integrator : nullptr;
-    }
-    catch (...) {
+    } catch (...) {
         return nullptr;
     }
 }
 
-// Whether `dynamics` integrates with this library's integrator.
-__attribute__((visibility("default"))) bool wd_integrates_here(void* dynamics) noexcept
-{
+// Whether `dynamics` integrates with this library's integrator; a null address, a null integrator and
+// another integrator's object all answer false.
+__attribute__((visibility("default"))) bool wd_integrates_here(void* dynamics) noexcept {
+    if (dynamics == nullptr)
+        return false;
     return dynamic_cast<wise_dynamics::RungeKutta*>(static_cast<DynamicObject*>(dynamics)->integrator) != nullptr;
 }
 
 // The source revision of the Basilisk this library was built against.
-__attribute__((visibility("default"))) const char* wd_basilisk_revision() noexcept { return WD_BASILISK_REVISION; }
+__attribute__((visibility("default"))) const char* wd_basilisk_revision() noexcept {
+    return WD_BASILISK_REVISION;
+}
 
 // Basilisk's description of this library's build facts, as `abiJson` gives it; the string lives as long as
 // the library.
-__attribute__((visibility("default"))) const char* wd_abi() noexcept
-{
-    static const std::string json = wise_dynamics::abiJson();
-    return json.c_str();
+__attribute__((visibility("default"))) const char* wd_abi() noexcept {
+    return wise_dynamics::abiDescription.data();
 }
 }

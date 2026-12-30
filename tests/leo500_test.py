@@ -8,7 +8,7 @@ import pytest
 from Basilisk.utilities import orbitalMotion
 from scipy.spatial.transform import Rotation
 
-from tests.stubs import Guidance
+from tests.mocks import Guidance
 from wise_dynamics.basilisk import ImuSpacecraft
 from wise_dynamics.basilisk.scenarios.leo500 import Leo500
 
@@ -35,11 +35,11 @@ class Placed(Leo500):
     raan_rad = 10.0 * D2R
     arg_periapsis_rad = 20.0 * D2R
     true_anomaly_rad = 40.0 * D2R
-    q0_BN = (0.5, 0.5, 0.5, 0.5)
-    omega0_BN_B_rad_s = (0.01, -0.02, 0.03)
+    q0_BN = (0.5, 0.5, 0.5, 0.5)  # noqa: N815 -- public frame-suffix name
+    omega0_BN_B_rad_s = (0.01, -0.02, 0.03)  # noqa: N815 -- public frame-suffix name
 
 
-def test_the_scenario_is_its_class_attributes():
+def test_the_scenario_is_its_class_attributes() -> None:
     """Read from the class, as a consumer reads it without building a scenario."""
     assert list(inspect.signature(Leo500).parameters) == ["vehicle"]
     assert Leo500.fidelity == "lo"
@@ -56,7 +56,7 @@ def test_the_scenario_is_its_class_attributes():
     assert Leo500.omega0_BN_B_rad_s == (D2R, D2R, D2R)
 
 
-def test_the_placement_reaches_the_basilisk_objects():
+def test_the_placement_reaches_the_basilisk_objects() -> None:
     """Gravity and every placement attribute reach the hub and the task the run builds."""
     scenario = Placed(ImuSpacecraft())
     vehicle = scenario.vehicle
@@ -84,7 +84,7 @@ def test_the_placement_reaches_the_basilisk_objects():
     assert elements.f == pytest.approx(Placed.true_anomaly_rad, abs=1e-9)
 
 
-def test_disperse_draws_only_the_placement_and_leaves_the_vehicle_nominal():
+def test_disperse_draws_only_the_placement_and_leaves_the_vehicle_nominal() -> None:
     """`disperse` draws the attitude then the body rate, places the vehicle at them and returns them."""
     vehicle = ImuSpacecraft()
     scenario = Leo500(vehicle)
@@ -93,7 +93,9 @@ def test_disperse_draws_only_the_placement_and_leaves_the_vehicle_nominal():
     rng = np.random.default_rng(7)
     turn = Rotation.from_rotvec(rng.normal(0.0, 0.01, size=3) * 4.0 / 1.14)
     nominal_attitude = Rotation.from_quat(Leo500.q0_BN, scalar_first=True)
-    expected = {"q0_BN": (nominal_attitude * turn).as_quat(canonical=True, scalar_first=True)}  # ty: ignore[missing-union-attribute]
+    turned = nominal_attitude * turn
+    assert isinstance(turned, Rotation)
+    expected = {"q0_BN": turned.as_quat(canonical=True, scalar_first=True)}
     expected["omega0_BN_B_rad_s"] = np.asarray(Leo500.omega0_BN_B_rad_s) + rng.normal(0.0, 0.2 * D2R, size=3)
     assert list(draws) == list(expected)
     for name, value in expected.items():
@@ -107,7 +109,7 @@ def test_disperse_draws_only_the_placement_and_leaves_the_vehicle_nominal():
     assert np.array_equal(np.array(vehicle.imu.senRotBias).flatten(), ImuSpacecraft.gyro_bias_P_rad_s)
 
 
-def test_disperse_case_draws_the_placement_then_the_vehicle_in_place_and_records_both():
+def test_disperse_case_draws_the_placement_then_the_vehicle_in_place_and_records_both() -> None:
     """`disperse_case` draws the placement and the vehicle's biases from separate streams, and keeps the vehicle."""
     vehicle = ImuSpacecraft()
     scenario = Leo500(vehicle)
@@ -117,7 +119,9 @@ def test_disperse_case_draws_the_placement_then_the_vehicle_in_place_and_records
     rng = np.random.default_rng(initial_conditions_seed)
     turn = Rotation.from_rotvec(rng.normal(0.0, 0.01, size=3) * 4.0 / 1.14)
     nominal_attitude = Rotation.from_quat(Leo500.q0_BN, scalar_first=True)
-    expected = {"q0_BN": (nominal_attitude * turn).as_quat(canonical=True, scalar_first=True)}  # ty: ignore[missing-union-attribute]
+    turned = nominal_attitude * turn
+    assert isinstance(turned, Rotation)
+    expected = {"q0_BN": turned.as_quat(canonical=True, scalar_first=True)}
     for name, nominal, std in (
         ("omega0_BN_B_rad_s", Leo500.omega0_BN_B_rad_s, 0.2 * D2R),
         ("gyro_bias_P_rad_s", ImuSpacecraft.gyro_bias_P_rad_s, 1e-4),
@@ -139,7 +143,7 @@ def test_disperse_case_draws_the_placement_then_the_vehicle_in_place_and_records
     assert imu.RNGSeed == int(noise_seed.generate_state(1)[0])
 
 
-def test_the_attitude_dispersion_matches_an_additive_mrp_dispersion():
+def test_the_attitude_dispersion_matches_an_additive_mrp_dispersion() -> None:
     """The body rotation the dispersion gives has an additive MRP dispersion's spread.
 
     An additive MRP step of 1-sigma 0.01 per axis about the nominal MRP is a body rotation of
@@ -155,6 +159,10 @@ def test_the_attitude_dispersion_matches_an_additive_mrp_dispersion():
         dispersed.append(Rotation.from_quat(draws["q0_BN"], scalar_first=True))
     dispersed = Rotation.concatenate(dispersed)
 
-    additive_std = (nominal.inv() * additive).as_rotvec().std(axis=0)  # ty: ignore[missing-union-attribute]
-    dispersed_std = (nominal.inv() * dispersed).as_rotvec().std(axis=0)  # ty: ignore[missing-union-attribute]
+    additive_turns = nominal.inv() * additive
+    dispersed_turns = nominal.inv() * dispersed
+    assert isinstance(additive_turns, Rotation)
+    assert isinstance(dispersed_turns, Rotation)
+    additive_std = additive_turns.as_rotvec().std(axis=0)
+    dispersed_std = dispersed_turns.as_rotvec().std(axis=0)
     assert dispersed_std == pytest.approx(additive_std, rel=0.07)
