@@ -2833,7 +2833,7 @@ wheels = [
 [[package]]
 name = "wise-ci"
 version = "0"
-source = { git = "https://github.com/WisewareOrg/wise-ci?rev=54bca153942ad097a2c36de81f89a9a051de79e3#54bca153942ad097a2c36de81f89a9a051de79e3" }
+source = { git = "https://github.com/WisewareOrg/wise-ci?rev=e4a123c6b011add82e7d2f275d577541baa6d9cd#e4a123c6b011add82e7d2f275d577541baa6d9cd" }
 dependencies = [
     { name = "doorstop" },
     { name = "interrogate" },
@@ -2899,7 +2899,7 @@ dev = [
     { name = "memray", specifier = ">=1.20.0" },
     { name = "nbclient", specifier = ">=0.11.0" },
     { name = "pytest-xdist", specifier = ">=3.6" },
-    { name = "wise-ci", git = "https://github.com/WisewareOrg/wise-ci?rev=54bca153942ad097a2c36de81f89a9a051de79e3" },
+    { name = "wise-ci", git = "https://github.com/WisewareOrg/wise-ci?rev=e4a123c6b011add82e7d2f275d577541baa6d9cd" },
     { name = "wise-dynamics", extras = ["notebook"] },
 ]
 
